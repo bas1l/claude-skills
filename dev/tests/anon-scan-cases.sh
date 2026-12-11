@@ -153,6 +153,16 @@ case $last in *"winget install Gitleaks.Gitleaks"*) printf '      message names 
 reset_stage
 expect "nothing staged, gitleaks missing" 0 env PATH="$git_dir:/usr/bin:/bin" LOCALAPPDATA= HOME=/nonexistent sh "$scan" staged
 
+# --- gitleaks failure blocks (fail closed); report path independent of path conversion ---
+newrepo glfail
+stage_one a.txt "x = 1"
+mkdir -p "$work/fakebin"; printf '#!/bin/sh\nexit 1\n' > "$work/fakebin/gitleaks"; chmod +x "$work/fakebin/gitleaks"
+expect "gitleaks fails -> blocked" 2 env PATH="$work/fakebin:$PATH" sh "$scan" staged
+reset_stage
+stage_one a.txt "token = $awsid"
+expect "secret, MSYS_NO_PATHCONV=1, TMPDIR=/tmp" 2 env MSYS_NO_PATHCONV=1 TMPDIR=/tmp sh "$scan" staged
+reset_stage
+
 # --- hook mode ---
 newrepo hk
 json() { printf '{"tool_name":"%s","tool_input":{"command":"%s"}}' "$1" "$2"; }

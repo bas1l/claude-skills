@@ -173,8 +173,9 @@ scan_text() {
 # gitleaks findings -> "<file>:<line>\tsecret\t<rule>" on stdout. Status: 0 scanned, 3 missing, 4 failed.
 run_gitleaks() {  # args: gitleaks git arguments
     gl=$(find_gitleaks) || return 3
-    "$gl" git "$@" --redact --exit-code 0 --no-banner --log-level error --report-format json --report-path "$tmp.r" >/dev/null 2>"$tmp.e"
-    if [ $? -ne 0 ]; then
+    # The report goes to standard output: a native program cannot be given a shell path reliably.
+    "$gl" git "$@" --redact --exit-code 0 --no-banner --log-level error --report-format json --report-path - >"$tmp.r" 2>"$tmp.e"
+    if [ $? -ne 0 ] || [ ! -f "$tmp.r" ]; then
         sed 's/^/anon-scan: gitleaks: /' "$tmp.e" >&2
         return 4
     fi
