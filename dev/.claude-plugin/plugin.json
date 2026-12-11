@@ -1,0 +1,4 @@
+{
+  "name": "dev",
+  "description": "Development workflow: idea, plan, implementation, review, commit, pull request and merge, as /dev:<step> commands with shared references and plan lookup scripts."
+}
