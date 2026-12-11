@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check a page in headless Chrome, with no window and no browser tab on screen.
+"""Check a page in headless Brave, with no window and no browser tab on screen.
 
     python render_check.py page.html --work <folder> [--test clicks.js]
 
@@ -11,7 +11,6 @@ clicks.js runs in a temporary copy after load and calls check("what", condition)
 labelProblems() returns the label problems of whatever state it has clicked to.
 """
 import argparse
-import html
 import json
 import re
 import shutil
@@ -19,7 +18,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+CHROME = r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe"  # Brave only: Chrome and Vivaldi are off limits
 WIDTH = 1000
 
 PROBE = r"""
@@ -64,25 +63,65 @@ window.addEventListener("load",function(){
 """
 
 
-def chrome(args, profile, timeout=120):
-    done = subprocess.run(
+def page_session(url, width, height, profile, probe=False, png=None, timeout=60):
+    """Brave's one-shot --screenshot/--dump-dom never exits here, so drive it over the DevTools protocol."""
+    import base64, time, websocket
+    port_file = Path(profile) / "DevToolsActivePort"
+    port_file.unlink(missing_ok=True)
+    proc = subprocess.Popen(
         [CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
-         f"--user-data-dir={profile}", "--virtual-time-budget=4000", *args],
-        capture_output=True, text=True, encoding="utf8", errors="replace",
-        timeout=timeout, creationflags=subprocess.CREATE_NO_WINDOW,
-    )
-    if done.returncode != 0:
-        raise RuntimeError(f"Chrome exit {done.returncode}: {done.stderr[-800:]}")
-    return done.stdout
+         f"--user-data-dir={profile}", "--remote-debugging-port=0", f"--window-size={width},{height}", "about:blank"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
+    try:
+        end = time.time() + timeout
+        while not port_file.exists():
+            if time.time() > end:
+                raise RuntimeError("Brave did not open its DevTools port")
+            time.sleep(0.2)
+        time.sleep(0.3)
+        port = port_file.read_text().split()[0]
+        import urllib.request
+        tabs = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json", timeout=10))
+        ws = websocket.create_connection([t for t in tabs if t["type"] == "page"][0]["webSocketDebuggerUrl"], timeout=timeout)
+        n = [0]
+
+        def call(method, **params):
+            n[0] += 1
+            ws.send(json.dumps({"id": n[0], "method": method, "params": params}))
+            while True:
+                r = json.loads(ws.recv())
+                if r.get("id") == n[0]:
+                    if "error" in r:
+                        raise RuntimeError(f"{method}: {r['error']}")
+                    return r["result"]
+
+        call("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=False)
+        call("Page.navigate", url=url)
+        dom = None
+        end = time.time() + 15
+        while time.time() < end:
+            time.sleep(0.5)
+            if call("Runtime.evaluate", expression="document.readyState")["result"].get("value") != "complete":
+                continue
+            if not probe:
+                break
+            dom = call("Runtime.evaluate", expression="(document.getElementById('__probe')||{}).textContent")["result"].get("value")
+            if dom:
+                break
+        if probe and not dom:
+            raise RuntimeError("the probe did not report; the page script may not have run")
+        if png:
+            call("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=False)
+            Path(png).write_bytes(base64.b64decode(call("Page.captureScreenshot", format="png")["data"]))
+        return dom
+    finally:
+        proc.kill()
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
 
 
 def probe(copy, tab, profile):
     url = copy.resolve().as_uri() + (f"#{tab}" if tab else "")
-    dom = chrome([f"--window-size={WIDTH},900", "--dump-dom", url], profile)
-    found = re.search(r'<pre id="__probe"[^>]*>(.*?)</pre>', dom, re.S)
-    if not found:
-        raise RuntimeError(f"the probe did not report for tab {tab}; the page script may not have run")
-    return json.loads(html.unescape(found.group(1)))
+    return json.loads(page_session(url, WIDTH, 900, profile, probe=True))
 
 
 def main():
@@ -116,7 +155,7 @@ def main():
             png = (a.work / f"{name}.png").resolve()
             png.unlink(missing_ok=True)
             url = a.page.resolve().as_uri() + (f"#{tab}" if tab else "")
-            chrome([f"--window-size={WIDTH},{report['height'] + 120}", f"--screenshot={png}", url], profile)
+            page_session(url, WIDTH, report["height"] + 120, profile, png=png)
             if not png.exists() or png.stat().st_size == 0:
                 raise RuntimeError(f"no screenshot written for {name}")
 

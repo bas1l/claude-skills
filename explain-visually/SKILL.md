@@ -1,10 +1,13 @@
 ---
 name: explain-visually
-description: Explain an idea the user did not follow with a small offline HTML page of plain words, worked numbers and pictures, plus decision tabs if the explanation leaves choices. Use this whenever the user signals they don't understand, in any wording, even dictated or misspelled, and even if they never ask for a page - "I don't understand", "what do you mean", "what does X mean", "enlighten me", "I'm not sure what you mean by", "give me more background", "explain", "I can't follow this without examples or pictures", "same question for this other word". Also use it when they ask for an HTML or visual explanation, or for one to take a decision. Do not use it for a plain factual question that one sentence answers, unless they asked for a visual.
+description: DEPRECATED since 2026-11-30, use the `result-report` skill for visual pages instead. Run explain-visually only when the user names it explicitly; never start it from "I don't understand"-type phrasing. It builds a small offline HTML explanation page of plain words, worked numbers and pictures, plus decision tabs.
 argument-hint: "[the term or idea to explain]"
+disable-model-invocation: true
 ---
 
 # Explain visually
+
+> **DEPRECATED (2026-11-30).** Use the `result-report` skill for visual pages. This skill is kept, and still works when the user invokes it by name (`/explain-visually`); Claude does not start it on its own. Its `scripts/render_check.py` is still cited by other files and stays in place.
 
 **First decide.** If one or two lines plainly settle it, answer in chat and stop. Otherwise a page gets built, and it stays small: a page for one idea is 2 to 4 sections.
 
@@ -56,9 +59,9 @@ Direct, no praise, no emotional framing. No internal labels or code names unless
    ```
    python "${CLAUDE_SKILL_DIR}/scripts/render_check.py" "<abs path>/page.html" --work "<scratch folder>" --test clicks.js
    ```
-   It runs headless Chrome (`--headless=new`), saves one PNG per tab, and reports script errors, overlapping or clipped labels and sideways scrolling. `clicks.js` holds lines like `document.querySelector("#g2").dispatchEvent(new MouseEvent("click")); check("group 2 selected", ...)`; write it whenever the page has clicks. It can also call `labelProblems()` on a state reached by clicking. Read every PNG with Read and fix what it shows, including what the script can't see, such as a label sitting on a line.
+   It runs headless Brave (`--headless=new`, never Chrome or Vivaldi), saves one PNG per tab, and reports script errors, overlapping or clipped labels and sideways scrolling. `clicks.js` holds lines like `document.querySelector("#g2").dispatchEvent(new MouseEvent("click")); check("group 2 selected", ...)`; write it whenever the page has clicks. It can also call `labelProblems()` on a state reached by clicking. Read every PNG with Read and fix what it shows, including what the script can't see, such as a label sitting on a line.
 6. **Cold read,** launched by the main session. The builder can't see the page's gaps because it wrote it: give a second, fresh subagent (pass `model: "haiku"`) only `cold_read.txt` and the PNGs, ask it to list any term, number or reference it can't understand from the page, what it can't understand, any claim that goes past what the page shows, any statements that conflict, and whether it could decide each question. Fix everything it lists, rebuild, re-run step 5.
-7. **Open exactly once,** only now: `Start-Process -FilePath "<abs path>/page.html"`. A subagent never opens the page; the main session does.
+7. **Hand over, never open:** give the user the full absolute path of `page.html`; the user opens it. Never run `Start-Process`, `start`, `webbrowser` or any browser on it (Chrome and Vivaldi are off limits; Brave only for the hidden render check). Never create or edit the `.html` with the Write/Edit tools (a hook would open it); `build_page.py` writes it.
 8. **Reply** in a few lines: the absolute path, the direct answer, any question waiting. Do not repeat the page.
 
 **Later changes.** Send them to the same subagent, which rebuilds with the script or uses Edit and re-runs steps 5 and 6 as far as the change needs. The main session then tells the user to press F5. Never open a second tab.
