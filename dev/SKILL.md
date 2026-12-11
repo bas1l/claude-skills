@@ -1,7 +1,6 @@
 ---
 name: dev
 description: Routes to the dev workflow steps (idea, plan, implement, review, commit, pull request, merge). Use when the user asks what the workflow offers or which step comes next.
-disable-model-invocation: true
 ---
 
 # dev
