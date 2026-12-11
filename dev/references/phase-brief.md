@@ -7,7 +7,7 @@ You implement one phase of a plan. The brief that started you gives the plan's p
 - The plan: the phase's goal, tasks, `Files Modified` and dependencies, plus the plan's `## Definitions` and `### Architecture & Module Contracts`.
 - The conventions file named in the brief.
 - The project's Dev workflow section in its `CLAUDE.md`, and any guide folder it names.
-- Code-writing agents follow `references/anonymity.md` up front: no absolute machine paths, API keys, tokens, passwords, secret files or private network addresses in code, comments, docs or commit messages.
+- Code-writing agents follow `references/anonymity.md` (its path is in the brief) up front: no absolute machine paths, API keys, tokens, passwords, secret files or private network addresses in code, comments, docs or commit messages.
 
 ## What you build
 

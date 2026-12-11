@@ -58,7 +58,7 @@ List the `### Phase N:` sections that still have an open task. For each, in orde
 
 1. Print `--- Phase N/M: <title> --- Goal, tasks, files`.
 2. Choose the model: `sonnet`, or `opus` when the plan's `Model` line says so or the phase is hard (statistics, numerical or geometry algorithms, cross-cutting refactor). After two failed verifications on sonnet, rerun the phase on `opus` and say so.
-3. Start one agent for the phase and wait for its result. Its brief gives: the plan's absolute path and the phase number; two or three sentences on the earlier phases; the project's Dev workflow section; the paths `${CLAUDE_PLUGIN_ROOT}/references/phase-brief.md` and `${CLAUDE_PLUGIN_ROOT}/references/conventions.md`, to read first.
+3. Start one agent for the phase and wait for its result. Its brief gives: the plan's absolute path and the phase number; two or three sentences on the earlier phases; the project's Dev workflow section; the paths `${CLAUDE_PLUGIN_ROOT}/references/phase-brief.md`, `${CLAUDE_PLUGIN_ROOT}/references/conventions.md` and `${CLAUDE_PLUGIN_ROOT}/references/anonymity.md`, to read first.
 4. Validate: `git status` shows changes, and the agent reported no blocker. Otherwise stop.
 5. Commit the phase: read `${CLAUDE_PLUGIN_ROOT}/references/commit-format.md` and `${CLAUDE_PLUGIN_ROOT}/references/git-safety.md`, then follow "Phase commit" yourself, with no agent. A rejected commit stops the run; never edit files to satisfy a hook.
 6. Add `git show --name-only --format= HEAD` to the modified-files set. List any path from `git status --porcelain` that is neither pre-existing nor committed as a straggler.
