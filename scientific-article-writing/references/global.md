@@ -55,16 +55,53 @@ where it is more specific.
 ## 5. House writing style
 
 - **No em dashes, straight quotes only**, and the project's banned-word list, in every output.
+- **Minus sign and dashes.** Each character has one job.
+  - **Minus sign U+2212** for negative numbers ("−0.007"), subtraction ("1 − P", "P(x) − Q(x)")
+    and negative exponents ("10−5", typed with U+2212). Applies in body text, captions, tables and
+    equations (OMML runs too). Never a hyphen-minus (U+002D) or an en dash (U+2013) for these.
+    Basis: the Chicago Manual of Style prefers U+2212 to the en dash, and the Microsoft Style
+    Guide uses the minus sign for subtraction and negatives, not an en dash. The npj and Springer
+    Nature guides could not be read online.
+  - **En dash U+2013** for a pair of names (Shapiro–Wilk, Clopper–Pearson, Greenhouse–Geisser,
+    Benjamini–Hochberg) and, only where the house style allows dashed ranges, for numeric ranges.
+    This manuscript's house style writes "0.586 to 0.629", not a dashed range.
+  - **Hyphen U+002D** only inside compound words and identifiers (model names such as GPT-5.6 or
+    DeepSeek-R1, codes, URLs, DOIs). Never change these.
+  - **Em dash:** none, as above. Not restated here.
+  - **Interval rounding.** If a rounded confidence-interval bound would print as "0.00" or
+    "−0.00" while the stored value is negative, give that bound one more decimal (for example
+    [−0.003, 0.07]), so that an interval crossing zero never looks as if it excludes zero.
+  - **Check before delivery.** Scan the accept-all text and the OMML for U+002D or U+2013 between
+    digits, for a "1 - x" pattern, and for "10-" exponents. Report the counts per class: negative
+    number, subtraction, exponent, name pair, range, identifier.
 - **His own text keeps his voice.** Flag corrections, never rewrite silently.
 - **Tense.** Past tense for what this study did and found, present tense for what the literature
   establishes. Hold one tense through a passage. A section file's rule for one part or one venue
   (the Abstract's conclusion, an ML venue's present-tense results) wins in that place only.
 - **Voice.** Active first person plural for what was done ("We retrieved thirteen tables"). Plain
   declaratives for findings.
-- **Statistics.** Report the estimate with its confidence interval; p is optional. Two decimals,
-  three for p, and "p < 0.001" below that. A test with no estimate (an omnibus test) reports its
-  statistic instead. Round once, from the stored value, as a separate statistics step: a language
-  pass never changes a number. Applies unless the project or venue sets another format.
+- **Statistics.** Report the estimate with its confidence interval and the exact P value. Estimates
+  to two decimals; P to two significant figures, written as the number, in exponent form when small
+  (P = 3.1 x 10^-9, set with a true multiplication sign and a superscript). Never a bound such as
+  "p < 0.001", except where the method has a floor (a permutation test), and then say so in
+  Methods. P is always reported and is written with a capital letter. A test with no estimate (an
+  omnibus test) reports its statistic instead. One omnibus test is reported in full. A family of
+  pairwise tests is reported as the range of the corrected P values ("corrected P = 4.0 x 10^-6 to
+  2.3 x 10^-4"), with the estimate, interval and effect size of the one contrast the paper rests on.
+  Round once, from the stored value, as a separate statistics step: a language pass never changes
+  a number. Applies unless the project or venue sets another format; read the venue's format before
+  the first number is written.
+- **A result at the significance threshold gets its own sentence** that names the factor and
+  gives the test ("The effect of the site was small but nominally significant (F(3, 40) = 2.90,
+  P = 0.047)."). Never an appended clause, and never a parenthesis after another result.
+- **Back-references.** In text Claude adds or revises, repeat the noun instead of "its", "their",
+  "those", "itself" or "themselves": "the effect size of the treatment", "the mean error of the two
+  groups", "the classifier returned two results" (not "it returned"). "This", "these" and "it" are
+  allowed when the referent is the subject of the previous clause. Reason: with several nouns in
+  one sentence the referent is ambiguous. In the author's own text, propose the replacement as a
+  tracked change and never apply it silently.
+- **Semicolons.** Avoid them. Write two sentences, or join with ", and" or a comma pair. This
+  includes the replacement for an em dash.
 
 ## 6. Building a docx
 
@@ -73,10 +110,44 @@ where it is more specific.
 - **Assert every number** in the builder: load the source CSV and JSON files at the top, check
   each printed value against them (`chk(cond, what)`), and fail before anything is written.
 - **Banned-token check refusing to save**: a guard on every paragraph (em dash, curly quotes,
-  ASCII "e-" notation, hyphen-minus before a digit) plus word lists per part (global: where, via,
-  yield, beyond, linked to, AI vocabulary; body: method, underscores, figure ids, config ids,
+  ASCII "e-" notation, hyphen-minus or en dash before a digit and in "1 - x", see section 5) plus word lists per part (global: where, via,
+  yield, beyond, linked to, AI vocabulary; inserted text only: its, their, those, itself, themselves, semicolons; body: method, underscores, figure ids, config ids,
   ground truth; Results only: evaluative words). After saving, read the file back and grep again;
   on a hit, delete the file and stop.
+- **Equations are native Word equations (Office Math, OMML), never plain text or a picture.**
+  Every numbered display equation and every inline mathematical expression or variable with a
+  subscript, superscript or Greek letter is written from LaTeX with `scripts/word_equations.py`
+  (`add_display_equation(doc, latex, number)`, `add_inline_equation(paragraph, latex)`), so that
+  Word shows it in its equation editor and he can edit it there. Plain-text, Unicode-approximated
+  and image equations are forbidden. A LaTeX string that does not convert raises, and the build
+  stops: no fallback to text.
+  - **Prerequisites** (state them in the notes if missing, do not install silently): the
+    packages python-docx, lxml and `latex2mathml` in the builder's environment, and
+    `MML2OMML.XSL` from an installed Microsoft Office (or the path in the environment variable
+    `MML2OMML_XSL`).
+  - **Layout.** A numbered display equation is a borderless three-column table: empty, the
+    equation centred as `m:oMathPara`, "(n)" right-aligned. Reason: Word keeps a display equation
+    centred only when it is alone in its paragraph, so a tab stop beside it turns it inline and
+    shrinks fractions and sums. Numbers run in order of appearance, one sequence for the paper's
+    Methods; in-text references read "Equation n", checked against the numbers (`E`/`R` helpers).
+  - **Inline.** A symbol with a sub- or superscript or a Greek letter in prose (x_1, R^2, mu) is
+    an inline `m:oMath` through `add_inline_equation`, so that symbols match the display
+    equations. A plain number or a single Latin letter without script may stay text.
+  - **LaTeX conventions.** `\times` for multiplication (never the letter x), `\le`, `\ge`,
+    `\mu`, `\exp`, `\log_{10}`, `\hat{y}`, `\text{...}` for words inside an equation. The
+    banned-token guard (em dash, curly quotes) runs on the LaTeX string before conversion.
+  - **Interaction with the banned-token guards.** python-docx's `paragraph.text` and
+    `doc.paragraphs` do not return OMML, and equation tables are not in `doc.paragraphs`, so the
+    prose guards (underscores, the letter x as multiplication, "e-" notation, hyphen-minus before
+    a digit) never scan inside an equation, and an equation no longer needs the old exemption for
+    underscores. Run the guards on the LaTeX source instead, with the underscore and caret
+    checks off for it. Prose that contains an underscore or a caret is still a hit.
+  - **Verify after saving**: `verify_docx_equations(path, n_display, n_inline)` unzips the file
+    and raises unless the count of `m:oMathPara` equals the number of numbered equations, the
+    count of other `m:oMath` equals the number of inline expressions, each holds a math run, and
+    no body text outside OMML looks like an equation. Also grep `word/document.xml` for the
+    structures the equations need (`m:f` for a fraction, `m:sSub`, `m:sSup`, `m:nary` for a
+    sum). Never open the file in Word to check.
 - **Never overwrite**: `assert not os.path.exists(OUT)`; a new pass gets a new suffix
   (`.draft`, `.trimmed`, `-02`).
 - Place the docx beside the figure's caption file in the staged-figure captions folder, named
@@ -87,7 +158,7 @@ where it is more specific.
 
 - Heading "Notes for the author (not for submission)" after the body, numbered items, one bold
   label each.
-- Contents: every default chosen, convention conflicts (numbering, term choices, equation layout,
+- Contents: every default chosen, convention conflicts (numbering, term choices, equation layout, missing equation prerequisites,
   CI format), unverified facts, tests not in the pipeline, numbers newly computed in scratch,
   figure and caption mismatches, what was cut and what now depends on it, open items carried over.
 - On later passes mark items "(resolved)" rather than deleting them.
@@ -95,7 +166,7 @@ where it is more specific.
 ## 8. Hand-over reply
 
 Full absolute paths (docx, build script), outline with word counts per part, the banned-token
-result, defaults chosen, newly computed numbers, unverified facts, open questions. He pastes the
+result and the equation check (counts of display and inline equations), defaults chosen, newly computed numbers, unverified facts, open questions. He pastes the
 accepted paragraphs into the manuscript skeleton himself; do not write to the skeleton unless asked.
 
 ## 9. Review and trim loop: working on a docx he has edited
@@ -129,7 +200,7 @@ sentence needs, and never restores a cut.
    old runs (their `w:t` renamed to `w:delText`) and `w:ins` with the new run, copying the
    original run properties. Author is **"Suggested edits"**, never a name and never Claude. One
    tracked change per logical edit.
-5. **Verify**: count `w:ins` and `w:del`, re-read the text, re-run the banned-token checks on the
+5. **Verify**: count `w:ins` and `w:del`, re-read the text, re-run the banned-token checks and `verify_docx_equations` on the
    inserted text, and report old and new word counts of each changed paragraph.
 6. Never regenerate a file he has opened from its build script.
 
@@ -160,4 +231,5 @@ When he asks to reorder a section (for example Methods to follow the Results ord
 - Also deliver a **clean accepted-view preview** (a separate file with all changes accepted) so
   he can read the new order without the markup.
 - Verify that the multiset of his words is unchanged apart from listed splits and bridges, and
-  that equation numbers and references follow the new order.
+  that equation numbers and references follow the new order and that each equation is still a native
+  Word equation (`m:oMath` count unchanged; moved equations move as whole `m:oMathPara` tables).

@@ -132,6 +132,8 @@ is revised then. Claim strength and citation checks are in `references/global.md
   abstract subheadings, keywords or an author summary
   (https://journals.plos.org/plosone/s/submission-guidelines). Full title at most 250 characters,
   short title at most 100, sentence case, understandable outside the field.
+- **npj Artificial Intelligence**: typically 150 words, unreferenced; no structured headings found
+  (`references/venue-npj.md` N2).
 - **IJPDS**: at most 300 words; research articles use the headings Introduction, Objectives,
   Methods, Results (including relevant statistics), Conclusions, in that order; other article
   types may use an unstructured abstract. Keywords from MeSH. Longer manuscripts add 3 to 5

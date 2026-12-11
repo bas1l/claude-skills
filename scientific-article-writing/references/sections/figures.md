@@ -180,11 +180,21 @@ good. Branch this one in", 2026-10-21).
 
 ## 6. Captions
 
-- A caption says only what the artwork does not: the unit, the scale (for example square-root
-  heights), the denominator, the meaning of printed numbers, what an empty cell means.
-- Short declarative noun phrase first; no "This figure shows", no cross-references, no
-  provenance, no drafting notes, no interpretation.
-- Match the length of captions he has already accepted for this article; shorter is safer.
+- **Label and panels.** "Fig. n." then a short noun-phrase title ending in a full stop. Panels
+  are "(a)", "(b)" in the caption and "Fig. 2b" in the text, lowercase, unless the venue states
+  another form. Letters that name study conditions keep the case the study gave them.
+- **Self-contained.** After the title, one or two sentences per panel: what is plotted, the unit
+  and scale (for example square-root heights), the denominator, what each colour, fill, hatch and
+  marker means, the test behind any asterisk, the meaning of printed numbers, what an empty cell
+  means. A reader who sees only the figure and the caption can read every mark. No "This figure
+  shows", no cross-references, no provenance, no drafting notes, no interpretation. Match the
+  length of captions he has already accepted for this article; do not shorten them to the
+  minimum.
+- **Abbreviation key.** The caption closes with a key, alphabetical, each entry "ABC,
+  expansion." The key lists the abbreviations visible in the artwork, read off the artwork. An
+  abbreviation the paper has settled as its own term is never spelled out inside the caption
+  prose. Axis labels shortened for space are explained in a sentence, not in the key.
+- **A worked example is a panel** with a letter, or it is absent from the caption.
 - Follow the project's caption rule file for layout and tokens.
 
 ## 7. Staging and indexing

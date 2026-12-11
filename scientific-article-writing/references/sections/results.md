@@ -3,7 +3,7 @@
 The first text section, written from the figures and paired with Materials and Methods
 (`references/sections/methods.md`, written from the kept Results): one standalone docx per
 analysis block, which he then trims and reviews in Word (`references/global.md` section 9).
-Build mechanics, banned-token check and the describe-versus-interpret boundary are in
+Build mechanics (equations are native Word equations, never text), banned-token check and the describe-versus-interpret boundary are in
 `references/global.md`.
 
 ## 1. Results draft
@@ -17,8 +17,8 @@ Build mechanics, banned-token check and the describe-versus-interpret boundary a
 - **Content rules**:
   - observations and statistics only: rates with their denominator, counts, intervals, test
     statistic, p, effect size;
-  - descriptive paragraph first for grids and rankings, then test paragraphs in the fixed
-    sentence order of the project's style model;
+  - each paragraph opens with the finding and the test that carries it, then the values behind
+    it; no opening descriptive paragraph that precedes the findings;
   - counts rather than percentages when the denominator is 100;
   - describe the procedure as run; never mention mechanisms that did not apply.
 
@@ -31,4 +31,5 @@ For each kept Results sentence check that it:
 - matches the source files (re-verify every number, not only the changed ones);
 - has its test described in the kept Methods, and that no Methods test lacks a kept result;
 - contains no interpretation (move it to Discussion or flag it);
-- uses the settled terms (`references/global.md` section 3).
+- uses the settled terms (`references/global.md` section 3);
+- has every equation and inline symbol with a script as a native Word equation (`verify_docx_equations`).

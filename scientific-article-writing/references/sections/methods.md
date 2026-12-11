@@ -30,7 +30,8 @@ The logical writing of a Methods section follows the ordering of the Results sec
 - **A procedure shared by several blocks** is defined in full at its first use and referenced
   afterwards ("as for the first outcome"), not repeated.
 - **Significance level and software sentence once**, not per block.
-- **Equations numbered in order of appearance** after any reordering; check every in-text
+- **Equations are native Word equations** written from LaTeX (`references/global.md` section 6),
+  numbered in order of appearance after any reordering; check every in-text
   equation reference against the new numbers and list renumberings in the notes.
 
 Restructuring an existing Methods to this order follows `references/global.md` section 9.5.
