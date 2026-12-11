@@ -21,3 +21,6 @@ hooks/*/*.log
 
 # Private, machine-specific skills (personal data allowed; never committed)
 private-*/
+
+# Retired skills kept for reference (never committed)
+.trash/
