@@ -21,12 +21,11 @@ Uncommitted changes that exist before a step starts belong to the user. Record t
 
 Before `git reset --hard`, `git checkout -- <path>`, `git restore`, `git clean -f` or `git branch -D`:
 
-1. Run `git status` and show the output.
-2. If something would be lost, list it and offer the alternatives: stash, commit first, or a gentler mode (`reset --soft` keeps everything staged; `reset --mixed` keeps the file edits).
-3. Proceed only after the user confirms in words.
+1. Run `git status` and show it. If something would be lost, list it and offer the alternatives: stash, commit first, or a gentler mode (`reset --soft` or `--mixed`, which keep the edits).
+2. Proceed only after the user confirms in words.
 
 ## Branches
 
 - Feature work is committed on a feature branch, never directly on the base or trunk branch (`dev`, `main`, `master`). A step that has to commit on one says so.
 - Create a branch from the right base: check `git branch --show-current` first and record it as the fork point.
-- Delete a merged branch with `git branch -d`, never `-D` unless the user confirms. Never delete the base, `dev`, `main` or `master`, and never delete a branch that has an open pull request.
+- Delete a merged branch with `git branch -d` (`-D` is a destructive command, above). Never delete the base, `dev`, `main`, `master`, or a branch with an open pull request.

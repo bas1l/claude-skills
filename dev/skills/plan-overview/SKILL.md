@@ -17,17 +17,13 @@ Shows the plan folders as tables. Read-only.
 
 `$ARGUMENTS`: any of `active`, `pending`, `idea`, separated by spaces. With none, all three are shown.
 
-## Step 1: List the plans
+## Step 1: List and show the plans
 
-Run `plan-list` with the requested names (or none). Exit 3 means there is no plans folder: say so and name the places `plan-list` looked (`git config dev.plansDir`, `docs/development/plans`, `plans`).
-
-## Step 2: Show the tables
-
-Print the output unchanged. An empty folder keeps its heading and header row.
+Run `plan-list` with the requested names (or none) and print its output. Exit 3 means there is no plans folder: say so and name the places `plan-list` looked (`git config dev.plansDir`, `docs/development/plans`, `plans`).
 
 ## Output
 
-One table per requested folder: plans carry filename, plan, description, created, status, branch; ideas carry filename, plan, summary, date.
+One table per requested folder: plans carry filename, plan, description, created, status, branch; ideas carry filename, plan, summary, date. An empty folder keeps its heading and header row.
 
 ## Stop conditions
 

@@ -1,6 +1,6 @@
 ---
 name: wrap-up
-description: Analyses the branch cascade rooted on dev, commits outstanding work, folds intermediate branches locally and opens a pull request for each branch that lands on dev. Use when several feature branches are open.
+description: Analyses the branch cascade rooted on dev, commits leftover work, folds inner branches locally and opens a pull request for each branch landing on dev. Use when several feature branches are open.
 argument-hint: "[run | auto] [no-pr]"
 disable-model-invocation: true
 allowed-tools: Read Edit Glob Grep Agent Bash(git *) Bash(gh *) Bash(date *) Bash(mkdir *) Bash(plan-resolve *) Bash(plan-list *)
