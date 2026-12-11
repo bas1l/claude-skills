@@ -25,6 +25,7 @@
 
     Out of scope: plugins and MCP servers at project or local scope (they belong
     to a repo, not the machine), `@builtin` plugins (shipped with Claude Code),
+    `@skills-dir` plugins (folders of this skills repository, loaded without install),
     and claude.ai connectors (they follow the account).
 
     Every `claude` call that fails stops the script.
@@ -112,7 +113,7 @@ function Get-CurrentMarketplaces {
 
 function Get-CurrentPlugins {
     Get-ClaudeJson 'plugin', 'list', '--json' |
-        Where-Object { $_.scope -eq 'user' -and $_.id -notlike '*@builtin' } |
+        Where-Object { $_.scope -eq 'user' -and $_.id -notlike '*@builtin' -and $_.id -notlike '*@skills-dir' } |
         ForEach-Object { [ordered]@{ id = $_.id; enabled = [bool]$_.enabled } }
 }
 
