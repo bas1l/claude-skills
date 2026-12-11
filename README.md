@@ -50,6 +50,7 @@ review the diff and commit it. Capture stops if an MCP server's URL or arguments
 - claude.ai connectors (Gmail, Google Drive, Google Calendar, Canva, Claude Docs): account-level, nothing to install. They appear on any PC signed in to the account.
 - Plugins and MCP servers at project or local scope: they belong to a repo (`.mcp.json`, `.claude/settings.json`), not the PC.
 - `@builtin` plugins, shipped with Claude Code.
+- `@skills-dir` plugins (a folder in this repo with `.claude-plugin/plugin.json`, such as `dev/`): Claude Code loads them from the skills directory, so there is nothing to install or capture.
 - Plugin option values (`claude plugin configure`); none are set today.
 - The `claude-code-playground-mods` marketplace is a local folder. If it is missing, the installer clones `https://github.com/anthropics/claude-code-playground` to `~/claude-mods/claude-code-playground` first, which needs read access to that repo.
 
@@ -58,6 +59,7 @@ review the diff and commit it. Capture stops if an MCP server's URL or arguments
 | Path | What | How it reaches Claude Code |
 |---|---|---|
 | `<skill>/SKILL.md` | Global skills | Directly: this repo *is* `~/.claude/skills` |
+| `dev/` | The `dev` plugin: planning and git workflow; see [The `dev` plugin](#the-dev-plugin) | Directly, as a skills-directory plugin |
 | `hooks/tldr-gate/` | TL;NR summary rules (UserPromptSubmit), log-only check (Stop), and a summary added on screen when a long reply has none (MessageDisplay) | Referenced in place by `settings.json` |
 | `hooks/session-colocate/` | SessionStart hook: moves the session's `%TEMP%` dir (scratchpad, tasks) next to its transcript and leaves a junction ([README](hooks/session-colocate/README.md)) | Referenced in place by `settings.json` |
 | `hooks/manager-guard/` | Keeps the main conversation to delegating (PreToolUse), with a per-prompt reminder and an on/off switch (UserPromptSubmit); see [Manager guard](#manager-guard) | Referenced in place by `settings.json` |
@@ -74,6 +76,25 @@ review the diff and commit it. Capture stops if an MCP server's URL or arguments
 | `synced/` | Built-in skills that Claude Code syncs itself | Git-ignored |
 
 Edit files in this repo, not the copies under `~/.claude`: the installer overwrites those copies (after backing them up).
+
+## The `dev` plugin
+
+`dev/` holds the programming workflow as one plugin. It loads with no install, because it sits in the skills directory (`.claude-plugin/plugin.json`); `/dev` shows the routing table and each step is `/dev:<step>`:
+
+| Stage | Steps |
+|---|---|
+| Idea | `/dev:interview`, `/dev:idea`, `/dev:critique` |
+| Plan to pull request | `/dev:plan-create`, `/dev:plan-overview`, `/dev:plan-implement`, `/dev:plan-review`, `/dev:plan-commit`, `/dev:plan-pr`, `/dev:plan-finish` |
+| Branches | `/dev:wrap-up`, `/dev:publish-main` |
+
+The steps that commit, push or open pull requests (`plan-implement`, `plan-commit`, `plan-pr`, `plan-finish`, `wrap-up`, `publish-main`) run only when the user types them. The old names (`/plan-create` and the rest) are gone; there are no aliases. Project-specific rules (commit scopes, base branches, constraints) go in a short "Dev workflow" section of each project's `CLAUDE.md`. `dev/NOTICE.md` carries the licence notice for material adapted from a third-party skill; keep it.
+
+**Anonymity scan.** `dev/hooks/hooks.json` runs `dev/bin/anon-scan` before every `git commit` and `git push` that Claude runs (Bash and PowerShell tools). It blocks absolute machine paths, API keys, tokens and passwords, secret files by name (`.env*`, `*.pem`, `*.key`, `credentials.json`), private addresses and host names, and email addresses that are not the configured git identity, an author already on the remote, in `.mailmap`, or in `.anonymity-allow`. Findings are printed masked. On a finding: fix the content, or allow it, or abort; never bypass the hook.
+
+- To allow a finding: add a line to `.anonymity-allow` at the repository root (an email address, a `path: <prefix>` line, or a text fragment), or mark the line itself with `anon-allow` (`pii-allow` also works; for a secret finding use `gitleaks:allow`).
+- **gitleaks is required.** The secret scan uses it. Without it, commits and pushes are blocked with the install command (`winget install Gitleaks.Gitleaks` on Windows). Version 8.30.1 or later; open a new terminal after installing so `gitleaks` resolves.
+- **Optional, per repository:** `dev/bin/anon-scan install` writes `pre-commit` and `pre-push` git hooks so the same scan also covers commits made from a plain terminal. Run it only in a repository where you want that; it refuses when `core.hooksPath` is set, when a hook file already exists, or when the repository has its own `.githooks/`, as this one does. `dev/bin/anon-scan uninstall` removes only hooks it wrote.
+- In this repository both guards run on every commit, `.githooks/` and the plugin's; the stricter one decides.
 
 ## Manager guard
 
