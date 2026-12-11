@@ -1,12 +1,15 @@
 """SessionStart hook: keep the cache-tax plugin's keepwarm at 12 hours from the last message.
 
 A cache-tax plugin update installs a new version folder with the stock code. This
-re-applies two patches to every installed version:
+re-applies three patches to every installed version:
 
 1. DEFAULT_WINDOW_MS = 12 hours (stock: 6 hours).
 2. Rolling window: when a main-session turn completes and keepwarm is on (a window
    is running, or `/keepwarm always` is set), the window restarts at 12 hours from
-   that moment. `/keepwarm off` still stops it for good. Subagent turns do not count.
+   that moment. Subagent turns do not count.
+3. Always on: every session starts with `always` on (a 12-hour window), whatever the
+   plugin's stored switch says. `/keepwarm off` stops it for the current session only;
+   the next session starts with it on again.
 
 Idempotent and silent when nothing needs changing. Raises loudly when the plugin
 code no longer has the expected shape. A fix lands in the plugin's next session
@@ -34,6 +37,10 @@ ROLLING_PATCH = (
     "    return r\n"
 )
 
+ALWAYS_MARKER = "keepwarm-12h patch: always on"
+ALWAYS_ANCHOR = "    s.always = (await $.store.get(KEY_ALWAYS)) === true\n"
+ALWAYS_PATCH = f"    s.always = true // {ALWAYS_MARKER} at every session start\n"
+
 
 def patch_file(f: Path) -> list[str]:
     text = f.read_text(encoding="utf-8")
@@ -54,6 +61,15 @@ def patch_file(f: Path) -> list[str]:
             )
         text = text.replace(ROLLING_ANCHOR, ROLLING_PATCH, 1)
         changes.append("rolling window")
+
+    if ALWAYS_MARKER not in text:
+        count = text.count(ALWAYS_ANCHOR)
+        if count != 1:
+            raise RuntimeError(
+                f"keepwarm-12h: session-start always anchor found {count} times in {f} (expected 1); plugin changed shape"
+            )
+        text = text.replace(ALWAYS_ANCHOR, ALWAYS_PATCH, 1)
+        changes.append("always on")
 
     if changes:
         f.write_text(text, encoding="utf-8")
