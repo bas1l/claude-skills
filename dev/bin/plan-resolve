@@ -1,0 +1,167 @@
+#!/bin/sh
+# plan-resolve: resolve plan identifiers to plan files and print their metadata.
+#
+# Usage: plan-resolve [--dirs <dir>[,<dir>...]] <identifier>...
+#   --dirs  plan sub-folders to search, in priority order
+#           (active, pending, completed, archived, ideas); default: active,pending
+#   an identifier is a file name (with or without .md), a slug, or part of a title
+#
+# Plans root, first that exists: `git config dev.plansDir`, docs/development/plans, plans.
+# Exit codes: 0 ok, 1 not found, 2 ambiguous, 3 no plans directory, 64 usage error.
+
+dirs=active,pending
+while [ $# -gt 0 ]; do
+    case $1 in
+    --dirs)
+        [ $# -ge 2 ] || { echo "plan-resolve: --dirs needs a value" >&2; exit 64; }
+        dirs=$2; shift 2 ;;
+    --dirs=*) dirs=${1#--dirs=}; shift ;;
+    -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --) shift; break ;;
+    -*) echo "plan-resolve: unknown option $1" >&2; exit 64 ;;
+    *) break ;;
+    esac
+done
+[ $# -gt 0 ] || { echo "plan-resolve: no identifier given" >&2; exit 64; }
+
+top=$(git rev-parse --show-toplevel 2>/dev/null) || top=$(pwd)
+cfg=$(git config dev.plansDir 2>/dev/null)
+root=
+for cand in "$cfg" docs/development/plans plans; do
+    [ -n "$cand" ] || continue
+    case $cand in /*|[A-Za-z]:*) p=$cand ;; *) p=$top/$cand ;; esac
+    if [ -d "$p" ]; then root=$p; break; fi
+done
+if [ -z "$root" ]; then
+    echo "Resolution: FAILED (NO_PLANS_DIR: set git config dev.plansDir, or create docs/development/plans or plans)"
+    exit 3
+fi
+
+dirlist=$(printf '%s' "$dirs" | tr ',' ' ' | sed -e 's/^idea /ideas /' -e 's/ idea / ideas /g' -e 's/ idea$/ ideas/' -e 's/^idea$/ideas/')
+
+slugify() {
+    printf '%s' "$1" | tr 'A-Z' 'a-z' | sed -e 's/\.md$//' -e 's/[^a-z0-9]\{1,\}/-/g' -e 's/^-//' -e 's/-$//'
+}
+
+title_of() {
+    tr -d '\r' < "$1" | sed -n -e 's/^# \(Plan\|Idea\): *//p' -e t -e '/^# /{s/^# *//p;q;}' | head -n 1
+}
+
+# field <name> <file>: value of the first "**<name>:**" line, backticks and CR removed.
+field() {
+    tr -d '\r' < "$2" | sed -n "s/^\*\*$1:\*\* *//p" | head -n 1 | tr -d '`' | sed 's/ *$//'
+}
+
+# files_modified <file>: paths listed under every "**Files Modified:**".
+files_modified() {
+    tr -d '\r' < "$1" | awk '
+        /^\*\*Files Modified:\*\*/ { on = 1; next }
+        on && /^- / {
+            line = substr($0, 3)
+            if (match(line, /`[^`]+`/)) print substr(line, RSTART + 1, RLENGTH - 2)
+            else { split(line, w, " "); print w[1] }
+            next
+        }
+        on { on = 0 }'
+}
+
+# list_dir <dirname>: plan files of one folder, one per line
+list_dir() {
+    [ -d "$root/$1" ] || return 0
+    for f in "$root/$1"/*.md; do
+        if [ -f "$f" ]; then printf '%s\n' "$f"; fi
+    done
+}
+
+# match_in_dir <pass> <dirname> <identifier> <slug>: prints the matching files
+match_in_dir() {
+    case $1 in
+    1) list_dir "$2" | while IFS= read -r f; do
+           b=${f##*/}
+           if [ "$b" = "$3" ] || [ "$b" = "$3.md" ]; then printf '%s\n' "$f"; fi
+       done ;;
+    2) [ -n "$4" ] || return 0
+       list_dir "$2" | while IFS= read -r f; do
+           b=${f##*/}; b=${b%.md}
+           case $b in *"$4"*) printf '%s\n' "$f" ;; esac
+       done ;;
+    3) idl=$(printf '%s' "$3" | tr 'A-Z' 'a-z')
+       list_dir "$2" | while IFS= read -r f; do
+           t=$(title_of "$f" | tr 'A-Z' 'a-z')
+           case $t in *"$idl"*) printf '%s\n' "$f" ;; esac
+       done ;;
+    esac
+}
+
+available() {
+    echo "Available plans:"
+    for d in $dirlist; do
+        list_dir "$d" | while IFS= read -r f; do echo "  $d/${f##*/}"; done
+    done
+}
+
+resolved=
+for id in "$@"; do
+    slug=$(slugify "$id")
+    found=
+    for pass in 1 2 3; do
+        for d in $dirlist; do
+            hits=$(match_in_dir "$pass" "$d" "$id" "$slug" | sed "s|^|$d\||")
+            if [ -n "$hits" ]; then found="$found$hits
+"; fi
+        done
+        found=$(printf '%s' "$found" | sed '/^$/d')
+        [ -z "$found" ] || break
+    done
+    if [ -z "$found" ]; then
+        echo "Resolution: FAILED (NOT_FOUND: $id)"
+        available
+        exit 1
+    fi
+    n=$(printf '%s\n' "$found" | wc -l | tr -d ' ')
+    if [ "$n" -gt 1 ]; then
+        echo "Resolution: FAILED (AMBIGUOUS: $id)"
+        echo "Matches:"
+        printf '%s\n' "$found" | while IFS='|' read -r d f; do echo "  $d/${f##*/}"; done
+        exit 2
+    fi
+    resolved="$resolved$found
+"
+done
+
+echo "Resolution: OK"
+echo
+echo "Plans:"
+i=0
+branches=
+printf '%s' "$resolved" | {
+while IFS='|' read -r d f; do
+    i=$((i + 1))
+    br=$(field Branch "$f"); base=$(field "Base Branch" "$f"); st=$(field Status "$f")
+    echo "  $i. Title: $(title_of "$f")"
+    echo "     Branch: ${br:-not specified}"
+    echo "     Base Branch: ${base:-not specified}"
+    echo "     Status: ${st:-not specified}"
+    echo "     Path: $f"
+    echo "     Directory: $d"
+    fm=$(files_modified "$f")
+    if [ -n "$fm" ]; then
+        echo "     Files Modified: $(printf '%s\n' "$fm" | wc -l | tr -d ' ') paths"
+        printf '%s\n' "$fm" | sed 's/^/       - /'
+    else
+        echo "     Files Modified: 0 paths"
+    fi
+    branches="$branches
+$br"
+done
+echo
+echo "Branch validation:"
+uniq_br=$(printf '%s\n' "$branches" | sed '/^$/d' | sort -u)
+cnt=$(printf '%s\n' "$uniq_br" | sed '/^$/d' | wc -l | tr -d ' ')
+if [ "$cnt" -le 1 ]; then
+    echo "  Shared branch: ${uniq_br:-none}"
+else
+    echo "  BRANCH_CONFLICT: plans reference $(printf '%s\n' "$uniq_br" | paste -sd, - | sed 's/,/, /g')"
+fi
+}
+exit 0

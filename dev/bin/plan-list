@@ -1,0 +1,100 @@
+#!/bin/sh
+# plan-list: print the plan overview tables.
+#
+# Usage: plan-list [active] [pending] [idea]     (default: all three)
+#
+# Plans root, first that exists: `git config dev.plansDir`, docs/development/plans, plans.
+# Rows are sorted newest first by Created (Date for ideas). An empty folder prints headers only.
+# Exit codes: 0 ok, 3 no plans directory, 64 usage error.
+
+want=
+for a in "$@"; do
+    case $(printf '%s' "$a" | tr 'A-Z' 'a-z') in
+    active) want="$want active" ;;
+    pending) want="$want pending" ;;
+    idea|ideas) want="$want idea" ;;
+    -h|--help) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "plan-list: unknown argument $a" >&2; exit 64 ;;
+    esac
+done
+[ -n "$want" ] || want="active pending idea"
+
+top=$(git rev-parse --show-toplevel 2>/dev/null) || top=$(pwd)
+cfg=$(git config dev.plansDir 2>/dev/null)
+root=
+for cand in "$cfg" docs/development/plans plans; do
+    [ -n "$cand" ] || continue
+    case $cand in /*|[A-Za-z]:*) p=$cand ;; *) p=$top/$cand ;; esac
+    if [ -d "$p" ]; then root=$p; break; fi
+done
+if [ -z "$root" ]; then
+    echo "plan-list: no plans directory (set git config dev.plansDir, or create docs/development/plans or plans)"
+    exit 3
+fi
+
+# cell <text>: table-safe text
+cell() { printf '%s' "$1" | sed -e 's/|/\\|/g' -e 's/^ *//' -e 's/ *$//'; }
+
+# field <name> <file>: first "**<name>:**" value, CR removed
+field() { tr -d '\r' < "$2" | sed -n "s/^\*\*$1:\*\* *//p" | head -n 1 | sed 's/ *$//'; }
+
+title_of() {
+    tr -d '\r' < "$1" | sed -n -e 's/^# \(Plan\|Idea\): *//p' -e t -e '/^# /{s/^# *//p;q;}' | head -n 1
+}
+
+first_sentence() { sed -e 's/\([.!?]\)  *[A-Z].*/\1/' | cut -c1-200; }
+
+# overview <file>: text after **What:**, else the first prose line of ## Overview
+overview() {
+    w=$(tr -d '\r' < "$1" | sed -n 's/^[-* ]*\*\*What:\*\* *//p' | head -n 1)
+    if [ -z "$w" ]; then
+        w=$(tr -d '\r' < "$1" | awk '/^## Overview/ {on=1; next} on && /^#/ {exit} on && NF {print; exit}')
+    fi
+    printf '%s' "$w" | first_sentence
+}
+
+# summary <file>: first prose line of ## Summary
+summary() {
+    tr -d '\r' < "$1" | awk '/^## Summary/ {on=1; next} on && /^#/ {exit} on && NF {print; exit}' | first_sentence
+}
+
+emit_plans() { # <dirname> <heading>
+    echo "**$2**"
+    echo
+    echo "| Filename | Plan | Description | Created | Status | Branch |"
+    echo "|----------|------|-------------|---------|--------|--------|"
+    for f in "$root/$1"/*.md; do
+        [ -f "$f" ] || continue
+        b=${f##*/}; b=${b%.md}
+        cr=$(field Created "$f"); [ -n "$cr" ] || cr=$(field Date "$f"); [ -n "$cr" ] || cr=-
+        st=$(field Status "$f"); [ -n "$st" ] || st=-
+        br=$(field Branch "$f"); [ -n "$br" ] || br=-
+        printf '%s\t| %s | %s | %s | %s | %s | %s |\n' "$cr" "$(cell "$b")" "$(cell "$(title_of "$f")")" \
+            "$(cell "$(overview "$f")")" "$(cell "$cr")" "$(cell "$st")" "$(cell "$br")"
+    done | sort -r | cut -f2-
+    echo
+}
+
+emit_ideas() {
+    echo "**Ideas**"
+    echo
+    echo "| Filename | Plan | Summary | Date |"
+    echo "|----------|------|---------|------|"
+    for f in "$root/ideas"/*.md; do
+        [ -f "$f" ] || continue
+        b=${f##*/}; b=${b%.md}
+        dt=$(field Date "$f"); [ -n "$dt" ] || dt=-
+        printf '%s\t| %s | %s | %s | %s |\n' "$dt" "$(cell "$b")" "$(cell "$(title_of "$f")")" \
+            "$(cell "$(summary "$f")")" "$(cell "$dt")"
+    done | sort -r | cut -f2-
+    echo
+}
+
+for w in $want; do
+    case $w in
+    active) emit_plans active "Active Plans" ;;
+    pending) emit_plans pending "Pending Plans" ;;
+    idea) emit_ideas ;;
+    esac
+done
+exit 0
