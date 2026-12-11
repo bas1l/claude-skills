@@ -250,7 +250,7 @@ The following transitional and attribution phrases are **standard academic writi
 **Replacement options (choose the best fit for each case):**
 - Parenthetical/appositive → commas: "X—a type of Y—does Z" → "X, a type of Y, does Z"
 - Explanatory aside → parentheses: "the benefit—a 35% reduction—was significant" → "the benefit (a 35% reduction) was significant"
-- Clause break → period or semicolon: "X occurred—Y followed" → "X occurred. Y followed"
+- Clause break → period (two sentences), not a semicolon: "X occurred—Y followed" → "X occurred. Y followed"
 
 **Before (multiple em dashes):**
 > SGLT2 inhibitors—a relatively new drug class—have transformed heart failure treatment. The benefits—a 35% reduction in hospitalization—appeared early—within the first months of treatment.
