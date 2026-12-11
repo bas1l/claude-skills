@@ -1,0 +1,401 @@
+#!/bin/sh
+# anon-scan: anonymity guard for commits and pushes.
+#
+#   anon-scan staged                 staged changes
+#   anon-scan range <rev>...         commits in a revision range (diffs and messages)
+#   anon-scan hook                   PreToolUse hook: reads the tool input (JSON) on standard input
+#   anon-scan install                opt-in git pre-commit and pre-push hooks for this repository
+#   anon-scan uninstall              remove the hooks that install wrote
+#
+# Allowed: names and emails of the user and collaborators (git identity, authors on the
+# remote, .mailmap, .anonymity-allow). Blocked: absolute machine paths, API keys, tokens,
+# passwords and private keys (gitleaks), secret files, private network addresses, unknown emails.
+# A line containing anon-allow or pii-allow is skipped. gitleaks:allow works too.
+# .anonymity-allow, one entry per line: an email; "path: <prefix>"; or a text fragment.
+#
+# Exit: 0 clean, 2 blocked, 3 gitleaks missing (blocked). install/uninstall: 0 done, 1 refused.
+# Few processes are started on purpose: on Windows each one costs tens of milliseconds.
+
+# Emails that may appear anywhere (placeholders and platform addresses).
+OK_EMAIL='(@users\.noreply\.github\.com|^noreply@github\.com|^noreply@anthropic\.com|^git@github\.com|@example\.(com|org)|\.invalid)$'
+export OK_EMAIL
+
+self=$0
+case $self in /*|?:*) ;; *) self=$(pwd)/$self ;; esac
+plugin_root=${self%/*}/..
+ref_file="$plugin_root/references/anonymity.md"
+tmp=${TMPDIR:-/tmp}/anon-scan.$$
+trap 'rm -f "$tmp".*' EXIT
+
+find_gitleaks() {
+    if command -v gitleaks >/dev/null 2>&1; then command -v gitleaks; return 0; fi
+    for d in "${LOCALAPPDATA:-/nonexistent}/Microsoft/WinGet/Packages" \
+             "${HOME:-/nonexistent}/AppData/Local/Microsoft/WinGet/Packages"; do
+        for g in "$d"/Gitleaks.Gitleaks_*/gitleaks.exe; do
+            [ -f "$g" ] && { printf '%s\n' "$g"; return 0; }
+        done
+    done
+    for g in "${HOME:-/nonexistent}/go/bin/gitleaks" "${HOME:-/nonexistent}/.local/bin/gitleaks" /usr/local/bin/gitleaks; do
+        [ -x "$g" ] && { printf '%s\n' "$g"; return 0; }
+    done
+    return 1
+}
+
+GITLEAKS_HELP='anon-scan: gitleaks is not installed, so secrets cannot be scanned and the operation is blocked.
+Install it: winget install Gitleaks.Gitleaks (Windows), brew install gitleaks (macOS),
+or a release from https://github.com/gitleaks/gitleaks/releases, then start a new terminal.'
+
+# Write the allow list to $1: "E <email>", "F <path prefix>", "P <fragment>".
+build_allow() {
+    {
+        git config --get-all user.email 2>/dev/null
+        git log --remotes -n 5000 --format='%ae%n%ce%n%aE%n%cE' 2>/dev/null
+        [ -f .mailmap ] && grep -o '<[^>]*>' .mailmap | sed -e 's/^<//' -e 's/>$//'
+    } | sed -e 's/\r$//' -e '/^[[:space:]]*$/d' -e 's/^/E /' > "$1"
+    if [ -f .anonymity-allow ]; then
+        sed -e 's/\r$//' -e '/^[[:space:]]*#/d' -e '/^[[:space:]]*$/d' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' .anonymity-allow |
+        while IFS= read -r l; do
+            case $l in
+                path:*) v=${l#path:}; printf 'F %s\n' "${v# }" ;;
+                *" "*) printf 'P %s\n' "$l" ;;
+                *@*) printf 'E %s\n' "$l" ;;
+                *) printf 'P %s\n' "$l" ;;
+            esac
+        done >> "$1"
+    fi
+}
+
+# Diff (with commit headers) on stdin -> "T:<commit>", "F:<path>" and "<path>:<line>:<text>" records.
+added_lines() {
+    awk '
+    /^commit [0-9a-f]+$/ { print "T:" substr($0, 8); st = "msg"; ml = 0; next }
+    /^diff --git / {
+        st = "diff"; hunk = 0; s = substr($0, 12)
+        p = substr(s, 3, (length(s) - 5) / 2); print "F:" p; f = p; next }
+    st == "msg" { ml++; if ($0 != "") print "commit-message:" ml ":" $0; next }
+    st == "diff" && !hunk && /^\+\+\+ / { f = substr($0, 7); sub(/\t.*$/, "", f); next }
+    st == "diff" && /^@@ / { hunk = 1; s = $3; sub(/^\+/, "", s); sub(/,.*/, "", s); ln = s + 0; next }
+    st == "diff" && hunk && /^\+/ { print f ":" ln ":" substr($0, 2); ln++ }'
+}
+
+# stdin: records. $1 allow file. stdout: "<loc>\t<kind>\t<masked>". Status 1 when any.
+scan_text() {
+    awk -v allow="$1" '
+    function mask(s) { return length(s) > 3 ? substr(s, 1, 3) "..." : s }
+    function pathok(p,   i) { for (i = 1; i <= nf; i++) if (index(p, fp[i]) == 1) return 1; return 0 }
+    function textok(w,   i, lw) { lw = tolower(w); for (i = 1; i <= np; i++) if (index(lw, pat[i])) return 1; return 0 }
+    function report(path, loc, kind, what) {
+        if (pathok(path) || textok(what)) return
+        printf "%s%s\t%s\t%s\n", loc, (tag != "" ? " (" substr(tag, 1, 7) ")" : ""), kind, mask(what)
+        bad = 1
+    }
+    BEGIN {
+        okemail = ENVIRON["OK_EMAIL"]
+        while ((getline l < allow) > 0) {
+            v = substr(l, 3)
+            if (substr(l, 1, 2) == "E ") em[tolower(v)] = 1
+            else if (substr(l, 1, 2) == "F ") fp[++nf] = v
+            else if (substr(l, 1, 2) == "P ") pat[++np] = tolower(v)
+        }
+        close(allow)
+        split("self this cls path user os env process config settings props state ctx args opts options app window data item obj node model store docker java", sk, " ")
+        for (i in sk) skip[sk[i]] = 1
+    }
+    index($0, "T:") == 1 { tag = substr($0, 3); next }
+    index($0, "F:") == 1 {
+        p = substr($0, 3); lp = tolower(p)
+        n = split(lp, parts, "/"); b = parts[n]
+        if (b == ".env.example") envex[p] = 1
+        else if (b == ".env" || b ~ /^\.env\./) report(p, p, "secret file", b)
+        else if (b ~ /\.(pem|key|p12)$/ || b ~ /^id_rsa/ || b == "credentials.json") report(p, p, "secret file", b)
+        else if (lp ~ /(^|\/)\.claude\/settings\.local\.json$/) report(p, p, "secret file", b)
+        next
+    }
+    {
+        if (!match($0, /^[^:]*:[0-9]+:/)) next
+        loc = substr($0, 1, RLENGTH - 1)
+        path = loc; sub(/:[0-9]+$/, "", path)
+        text = substr($0, RLENGTH + 1)
+        seen[path] = 1
+        if (index(text, "anon-allow") || index(text, "pii-allow")) next
+        rest = text
+        while (match(rest, /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]+/)) {
+            e = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH)
+            if (tolower(e) !~ okemail && !(tolower(e) in em)) report(path, loc, "unknown email", e)
+        }
+        rest = text
+        while (match(rest, /(^|[^A-Za-z0-9_])[A-Za-z]:[\\\/]+/)) {
+            m = substr(rest, RSTART, RLENGTH); after = tolower(substr(rest, RSTART + RLENGTH))
+            rest = substr(rest, RSTART + RLENGTH)
+            if (after ~ /^(program files|windows|users[\\\/]+(<|someone|x|public|default)|<|someone|x([\\\/]|$))/) continue
+            gsub(/^[^A-Za-z]/, "", m)
+            report(path, loc, "absolute drive path", m after)
+        }
+        rest = text
+        while (match(rest, /(^|[^A-Za-z0-9_.-])\/(Users|home)\/[A-Za-z0-9_.-]+/)) {
+            m = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH)
+            sub(/^[^\/]/, "", m)
+            nm = m; sub(/^\/[A-Za-z]+\//, "", nm)
+            if (tolower(nm) ~ /^(someone|x|user|username|name)$/) continue
+            report(path, loc, "absolute home path", m)
+        }
+        rest = text
+        while (match(rest, /(^|[^A-Za-z0-9_\\])\\\\[A-Za-z0-9_.$-]+\\[A-Za-z0-9_$.-]+/)) {
+            m = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH)
+            report(path, loc, "UNC path", m)
+        }
+        rest = text
+        while (match(rest, /(^|[^0-9.A-Za-z_-])(10\.[0-9]+\.[0-9]+\.[0-9]+|192\.168\.[0-9]+\.[0-9]+|172\.[0-9]+\.[0-9]+\.[0-9]+)([^0-9]|$)/)) {
+            m = substr(rest, RSTART, RLENGTH)
+            rest = substr(rest, RSTART + (RLENGTH > 1 ? RLENGTH - 1 : RLENGTH))
+            gsub(/^[^0-9]/, "", m); gsub(/[^0-9]$/, "", m)
+            if (m ~ /^172\./) { split(m, o, "."); if (o[2] + 0 < 16 || o[2] + 0 > 31) continue }
+            report(path, loc, "private address", m)
+        }
+        rest = text
+        while (match(rest, /(^|[^A-Za-z0-9_.-])[A-Za-z0-9][A-Za-z0-9-]*(\.[A-Za-z0-9-]+)*\.(home|lan|local|internal)([^A-Za-z0-9_-]|$)/)) {
+            m = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH - 1)
+            gsub(/^[^A-Za-z0-9]/, "", m)
+            tail = substr(rest, 1, 2)
+            gsub(/[^A-Za-z0-9._-]+$/, "", m)
+            if (substr(rest, 1, 1) == "(" || tail ~ /^\.[A-Za-z0-9]/) continue
+            n = split(tolower(m), hp, ".")
+            if (n == 2 && (hp[1] in skip)) continue
+            report(path, loc, "private host name", m)
+        }
+    }
+    END {
+        for (p in envex) if (p in seen) report(p, p, "secret file", "non-empty .env.example")
+        exit bad ? 1 : 0
+    }'
+}
+
+# gitleaks findings -> "<file>:<line>\tsecret\t<rule>" on stdout. Status: 0 scanned, 3 missing, 4 failed.
+run_gitleaks() {  # args: gitleaks git arguments
+    gl=$(find_gitleaks) || return 3
+    "$gl" git "$@" --redact --exit-code 0 --no-banner --log-level error --report-format json --report-path "$tmp.r" >/dev/null 2>"$tmp.e"
+    if [ $? -ne 0 ]; then
+        sed 's/^/anon-scan: gitleaks: /' "$tmp.e" >&2
+        return 4
+    fi
+    awk '
+    /^[[:space:]]*"RuleID":/ { r = $0; sub(/^[^:]*:[[:space:]]*"/, "", r); sub(/",?$/, "", r) }
+    /^[[:space:]]*"StartLine":/ { l = $2; sub(/,$/, "", l) }
+    /^[[:space:]]*"File":/ { f = $0; sub(/^[^:]*:[[:space:]]*"/, "", f); sub(/",?$/, "", f) }
+    /^[[:space:]]*"Commit":/ { c = $0; sub(/^[^:]*:[[:space:]]*"/, "", c); sub(/",?$/, "", c) }
+    /^[[:space:]]*"Fingerprint":/ { printf "%s\t%s\t%s\t%s\n", f, l, (c == "" ? "-" : c), r; f = l = c = r = "" }' "$tmp.r" |
+    while IFS=$(printf '\t') read -r f l c r; do
+        # A line carrying a marker is skipped, as in the text scan.
+        if [ "$c" != - ]; then txt=$(git show "$c:$f" 2>/dev/null | sed -n "${l}p")
+        else txt=$(git show ":$f" 2>/dev/null | sed -n "${l}p"); fi
+        case $txt in *anon-allow*|*pii-allow*|*gitleaks:allow*) continue ;; esac
+        if [ "$c" != - ]; then printf '%s:%s (%s)\tsecret\t%s\n' "$f" "$l" "$(printf '%s' "$c" | cut -c1-7)" "$r"
+        else printf '%s:%s\tsecret\t%s\n' "$f" "$l" "$r"; fi
+    done
+    return 0
+}
+
+# stdin findings; drop those whose path is under a "path:" entry of the allow list $1.
+filter_paths() {
+    awk -v allow="$1" '
+    BEGIN { while ((getline l < allow) > 0) if (substr(l, 1, 2) == "F ") fp[++nf] = substr(l, 3) }
+    { p = $0; sub(/[: ].*$/, "", p); for (i = 1; i <= nf; i++) if (index(p, fp[i]) == 1) next; print }'
+}
+
+report_findings() {  # $1 findings file
+    n=$(wc -l < "$1" | tr -d ' ')
+    echo "anon-scan: blocked, $n finding(s) (values are masked):" >&2
+    awk -F '\t' '{ printf "  %s  %s  %s\n", $1, $2, $3 }' "$1" >&2
+    cat >&2 <<EOF
+anon-scan: stop and show these findings to the user. Read $ref_file.
+  fix:   edit the content so the finding is gone, then retry.
+  allow: the user approves; add the entry to .anonymity-allow (or an anon-allow marker on the line).
+  abort: leave the operation undone.
+Never use --no-verify, never delete or unstage files, never rewrite history. If the content was
+already pushed, the secret must be revoked or rotated.
+EOF
+}
+
+# Scan the records in $tmp.s; remaining args are the gitleaks arguments.
+# The allow list is built only when something is found, to keep the clean case fast.
+check_stream() {
+    : > "$tmp.a"
+    built=0
+    scan_text "$tmp.a" < "$tmp.s" > "$tmp.o"
+    if [ -s "$tmp.o" ]; then
+        build_allow "$tmp.a"; built=1
+        scan_text "$tmp.a" < "$tmp.s" > "$tmp.o"
+    fi
+    if [ -s "$tmp.s" ]; then
+        run_gitleaks "$@" > "$tmp.g"; g=$?
+        if [ $g -eq 3 ]; then echo "$GITLEAKS_HELP" >&2; return 3; fi
+        if [ $g -ne 0 ]; then echo "anon-scan: gitleaks failed; blocked because secrets could not be scanned." >&2; return 2; fi
+        if [ -s "$tmp.g" ]; then
+            [ $built -eq 1 ] || build_allow "$tmp.a"
+            filter_paths "$tmp.a" < "$tmp.g" >> "$tmp.o"
+        fi
+    fi
+    if [ -s "$tmp.o" ]; then report_findings "$tmp.o"; return 2; fi
+    return 0
+}
+
+diff_opts='-U0 --no-color --no-ext-diff --no-renames --diff-filter=ACMR'
+
+scan_staged() {  # uses the current GIT_INDEX_FILE
+    git -c core.quotepath=off diff --cached $diff_opts | added_lines > "$tmp.s"
+    check_stream --pre-commit --staged
+}
+
+scan_range() {  # args: revision words
+    git -c core.quotepath=off log -p --format='commit %H%n%B' $diff_opts "$@" | added_lines > "$tmp.s"
+    check_stream --log-opts="$*"
+}
+
+# Reads the tool input on stdin; writes "$tmp.p": flags (commit push add all), dir, remote.
+parse_command() {
+    awk '
+    BEGIN { RS = "\001" }
+    {
+        s = $0; cmd = ""
+        if (match(s, /"command"[ \t\r\n]*:[ \t\r\n]*"/)) {
+            s = substr(s, RSTART + RLENGTH); n = length(s)
+            for (k = 1; k <= n; k++) {
+                c = substr(s, k, 1)
+                if (c == "\\") {
+                    k++; d = substr(s, k, 1)
+                    if (d == "n") cmd = cmd "\n"; else if (d == "t") cmd = cmd " "; else if (d == "r") { }
+                    else if (d == "u") { k += 4; cmd = cmd "?" } else cmd = cmd d
+                } else if (c == "\"") break
+                else cmd = cmd c
+            }
+        } else cmd = $0
+        gsub(/&&|\|\||[;|&]/, "\n", cmd)
+        n = split(cmd, seg, "\n")
+        pre = "(^|[ \t({])git(\\.exe)?([ \t]+(-C[ \t]+(\"[^\"]*\"|[^ \t]+)|-c[ \t]+[^ \t]+|--[A-Za-z-]+(=[^ \t]+)?))*[ \t]+"
+        fc = fp = fa = fl = 0; dir = ""; remote = ""
+        for (i = 1; i <= n; i++) {
+            g = seg[i]
+            if (g ~ (pre "commit([ \t]|$)")) { fc = 1; if (g ~ /[ \t](-[A-Za-z]*a[A-Za-z]*|--all)([ \t]|$)/) fl = 1 }
+            if (g ~ (pre "push([ \t]|$)")) {
+                fp = 1; r = g; sub(/^.*[ \t]push/, "", r); nt = split(r, tk, /[ \t]+/)
+                for (j = 1; j <= nt; j++) if (tk[j] != "" && substr(tk[j], 1, 1) != "-") { remote = tk[j]; break }
+                if (g ~ /--(all|mirror)/) fp = 2
+            }
+            if (g ~ (pre "add([ \t]|$)")) fa = 1
+            if (match(g, /git(\.exe)?[ \t]+-C[ \t]+/)) dir = substr(g, RSTART + RLENGTH)
+            else if (match(g, /^[ \t]*(cd|Set-Location)[ \t]+/)) { dir = substr(g, RSTART + RLENGTH) }
+        }
+        if (substr(dir, 1, 1) == "\"") { dir = substr(dir, 2); sub(/".*$/, "", dir) } else sub(/[ \t].*$/, "", dir)
+        print fc " " fp " " fa " " fl
+        print dir
+        print remote
+    }' > "$tmp.p"
+}
+
+do_hook() {
+    input=$(cat)
+    # Fast exit: anything that cannot contain a git commit or push costs one case test.
+    case $input in *git*commit*|*git*push*) ;; *) return 0 ;; esac
+    printf '%s' "$input" | parse_command
+    { read -r flags; read -r dir; read -r remote; } < "$tmp.p"
+    set -- $flags
+    do_commit=$1; do_push=$2; do_add=$3; do_all=$4
+    [ "$do_commit" = 0 ] && [ "$do_push" = 0 ] && return 0
+    [ -n "$dir" ] && [ -d "$dir" ] && cd "$dir" 2>/dev/null
+    root=$(git rev-parse --show-toplevel 2>/dev/null) || return 0
+    cd "$root" || return 0
+
+    rc=0
+    if [ "$do_commit" = 1 ]; then
+        if [ "$do_add" = 1 ] || [ "$do_all" = 1 ]; then
+            # Scan what the same command is about to stage: a copy of the index plus the working tree.
+            idx=$(git rev-parse --git-path index)
+            [ -f "$idx" ] && cp "$idx" "$tmp.i"
+            if [ "$do_add" = 1 ]; then GIT_INDEX_FILE=$tmp.i git add -A >/dev/null 2>&1
+            else GIT_INDEX_FILE=$tmp.i git add -u >/dev/null 2>&1; fi
+            ( GIT_INDEX_FILE=$tmp.i; export GIT_INDEX_FILE; scan_staged ); rc=$?
+        else
+            scan_staged; rc=$?
+        fi
+    fi
+    if [ $rc -eq 0 ] && [ "$do_push" != 0 ]; then
+        if [ -z "$remote" ] || ! git remote | grep -Fxq "$remote"; then
+            br=$(git symbolic-ref -q --short HEAD)
+            remote=$(git config "branch.$br.remote" 2>/dev/null)
+            [ -n "$remote" ] || remote=$(git remote | head -n 1)
+        fi
+        if [ -n "$remote" ]; then
+            if [ "$do_push" = 2 ]; then tip=--branches; else tip=HEAD; fi
+            if [ -n "$(git rev-list -n 1 $tip --not --remotes="$remote" 2>/dev/null)" ]; then
+                scan_range $tip --not --remotes="$remote"; rc=$?
+            fi
+        fi
+    fi
+    [ $rc -ne 0 ] && return 2
+    return 0
+}
+
+hooks_dir() { git rev-parse --git-path hooks; }
+
+do_install() {
+    root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "anon-scan: not a git repository." >&2; return 1; }
+    cd "$root" || return 1
+    hp=$(git config --get core.hooksPath)
+    if [ -n "$hp" ]; then echo "anon-scan: refused: core.hooksPath is set ($hp); this repository has its own hooks setup." >&2; return 1; fi
+    if [ -d .githooks ]; then echo "anon-scan: refused: .githooks/ exists; this repository has its own guard." >&2; return 1; fi
+    hd=$(hooks_dir)
+    for h in pre-commit pre-push; do
+        if [ -e "$hd/$h" ]; then echo "anon-scan: refused: $hd/$h already exists." >&2; return 1; fi
+    done
+    mkdir -p "$hd" || return 1
+    {
+        echo '#!/bin/sh'
+        echo '# anon-scan-managed (remove with: anon-scan uninstall)'
+        echo "scan='$self'"
+        echo '[ -f "$scan" ] || scan=$(command -v anon-scan) || { echo "anon-scan not found; run anon-scan uninstall or reinstall" >&2; exit 1; }'
+        echo 'sh "$scan" staged || { echo "pre-commit: rejected by anon-scan. Never bypass with --no-verify." >&2; exit 1; }'
+    } > "$hd/pre-commit"
+    {
+        echo '#!/bin/sh'
+        echo '# anon-scan-managed (remove with: anon-scan uninstall)'
+        echo "scan='$self'"
+        echo '[ -f "$scan" ] || scan=$(command -v anon-scan) || { echo "anon-scan not found; run anon-scan uninstall or reinstall" >&2; exit 1; }'
+        echo 'remote=$1; zero=0000000000000000000000000000000000000000; rc=0'
+        echo 'while read -r lref lsha rref rsha; do'
+        echo '    [ "$lsha" = "$zero" ] && continue'
+        echo '    if [ "$rsha" = "$zero" ]; then sh "$scan" range "$lsha" --not --remotes="$remote" || rc=1'
+        echo '    else sh "$scan" range "$rsha..$lsha" || rc=1; fi'
+        echo 'done'
+        echo '[ $rc -ne 0 ] && echo "pre-push: rejected by anon-scan. If a secret was pushed earlier, revoke it." >&2'
+        echo 'exit $rc'
+    } > "$hd/pre-push"
+    chmod +x "$hd/pre-commit" "$hd/pre-push"
+    echo "anon-scan: installed pre-commit and pre-push in $hd"
+    find_gitleaks >/dev/null || echo "anon-scan: warning: gitleaks is not installed; commits will be blocked until it is." >&2
+    return 0
+}
+
+do_uninstall() {
+    git rev-parse --show-toplevel >/dev/null 2>&1 || { echo "anon-scan: not a git repository." >&2; return 1; }
+    hd=$(hooks_dir)
+    for h in pre-commit pre-push; do
+        if [ -f "$hd/$h" ] && grep -q 'anon-scan-managed' "$hd/$h"; then rm -f "$hd/$h"; echo "anon-scan: removed $hd/$h"
+        elif [ -e "$hd/$h" ]; then echo "anon-scan: left $hd/$h (not written by anon-scan)"
+        fi
+    done
+    return 0
+}
+
+mode=${1:-}; [ $# -gt 0 ] && shift
+case $mode in
+    hook)      do_hook; exit $? ;;
+    install)   do_install; exit $? ;;
+    uninstall) do_uninstall; exit $? ;;
+    staged|range)
+        root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "anon-scan: not a git repository." >&2; exit 2; }
+        cd "$root" || exit 2
+        if [ "$mode" = staged ]; then scan_staged; exit $?; fi
+        [ $# -gt 0 ] || { echo "usage: anon-scan range <rev>..." >&2; exit 2; }
+        scan_range "$@"; exit $? ;;
+    *) echo "usage: anon-scan staged | range <rev>... | hook | install | uninstall" >&2; exit 2 ;;
+esac
