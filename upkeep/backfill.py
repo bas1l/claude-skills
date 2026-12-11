@@ -3,7 +3,7 @@
 The inventory reads how items are actually stored, and raises on a shape it does not know:
 
     memory  <projects>/<folder>/memory/**/*.md, except the MEMORY.md index
-    skill   <skills>/<name>/SKILL.md
+    skill   <skills>/<name>/SKILL.md, and <skills>/<plugin>/skills/<step>/SKILL.md named <plugin>:<step>
     hook    the ``hooks`` of the settings files, one item per script across its events
     mcp     the manifest, the settings files and the user config, including its projects
     plugin  the manifest and ``enabledPlugins`` in the settings files
@@ -54,6 +54,33 @@ from config import Config, load_config
 MEMORY_INDEX = "MEMORY.md"
 MARKDOWN_SUFFIX = ".md"
 SKILL_FILE = "SKILL.md"
+PLUGIN_MANIFEST = os.path.join(".claude-plugin", "plugin.json")
+PLUGIN_SKILLS_DIR = "skills"
+
+
+def skill_files(root: str) -> list[tuple[str, str]]:
+    """(item name, SKILL.md path) for every skill under ``root``, sorted by name.
+
+    A folder with a SKILL.md is the skill of that name. A folder that also holds
+    ``.claude-plugin/plugin.json`` is a plugin, and each ``skills/<step>/SKILL.md`` in it
+    is the skill ``<plugin>:<step>``, the name Claude Code lists it under. The ledger file
+    name is made from the item name by ``ledger.ledger_path``, which encodes the colon."""
+    found = []
+    for name in sorted(os.listdir(root)):
+        folder = os.path.join(root, name)
+        path = os.path.join(folder, SKILL_FILE)
+        if os.path.isfile(path):
+            found.append((name, path))
+        if not os.path.isfile(os.path.join(folder, PLUGIN_MANIFEST)):
+            continue
+        steps = os.path.join(folder, PLUGIN_SKILLS_DIR)
+        if not os.path.isdir(steps):
+            continue
+        for step in sorted(os.listdir(steps)):
+            step_path = os.path.join(steps, step, SKILL_FILE)
+            if os.path.isfile(step_path):
+                found.append((f"{name}:{step}", step_path))
+    return sorted(found)
 CREATING_TOOL = "Write"
 SOURCE_WHY = "why_line"
 SOURCE_DESCRIPTION = "description"
@@ -323,10 +350,7 @@ def skill_items(config: Config, problems: Optional[list[dict[str, str]]] = None,
     if not os.path.isdir(root):
         raise FileNotFoundError(f"skills folder not found: {root}")
     items = []
-    for name in sorted(os.listdir(root)):
-        path = os.path.join(root, name, SKILL_FILE)
-        if not os.path.isfile(path):
-            continue
+    for name, path in skill_files(root):
         item_id = ledger.ItemId(ledger.SCOPE_GLOBAL, "skill", name)
         try:
             front, _ = read_front_matter(_read_text(path), path)

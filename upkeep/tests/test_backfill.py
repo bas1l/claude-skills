@@ -195,6 +195,27 @@ def test_skills_are_folders_with_a_skill_file(tree):
     assert items["real"].founding["source"] == "description"
 
 
+def test_a_plugin_folder_adds_its_steps_as_plugin_colon_step(tree):
+    root = Path(tree.inventory.skills_dir)
+    plugin = root / "tea"
+    (plugin / ".claude-plugin").mkdir(parents=True)
+    (plugin / ".claude-plugin" / "plugin.json").write_text('{"name": "tea"}', encoding="utf-8")
+    (plugin / "SKILL.md").write_text("---\nname: tea\ndescription: routes\n---\n", encoding="utf-8")
+    for step in ("brew", "pour"):
+        (plugin / "skills" / step).mkdir(parents=True)
+        (plugin / "skills" / step / "SKILL.md").write_text(f"---\nname: {step}\ndescription: {step} the tea\n---\n", encoding="utf-8")
+    (plugin / "skills" / "empty").mkdir()
+    other = root / "plain"
+    (other / "skills" / "hidden").mkdir(parents=True)
+    (other / "skills" / "hidden" / "SKILL.md").write_text("---\nname: hidden\ndescription: not a plugin\n---\n", encoding="utf-8")
+    items = by_name(backfill.skill_items(tree))
+    assert list(items) == ["tea", "tea:brew", "tea:pour"]
+    assert items["tea:brew"].description == "brew the tea"
+    path = ledger.ledger_path("ledgers", items["tea:brew"].id)
+    assert ":" not in os.path.basename(path)
+    assert os.path.basename(path) == "tea%3Abrew.json"
+
+
 def test_hooks_are_one_item_per_script_across_events(tree):
     def hook(command, **fields):
         return {"type": "command", "command": command, **fields}

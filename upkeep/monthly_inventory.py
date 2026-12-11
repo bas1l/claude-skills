@@ -40,7 +40,6 @@ ROLE_MEMORY = "memory"
 ROLE_SKILL = "skill"
 ROLE_SETTING = "setting_fact"
 FEEDBACK_TYPE = "feedback"
-SKILL_FILE = "SKILL.md"
 NOT_MEASURED = (
     "plugin skills", "tool server definitions", "the product's own prompt", "what session start hooks print",
 )
@@ -303,10 +302,8 @@ def read_corpus(config: Config) -> Corpus:
             memories.append(SourceFile(next_ref(), path, ROLE_MEMORY, project, name, lines, _is_feedback(lines, name, path)))
     skills = []
     root = config.inventory.skills_dir
-    for name in sorted(os.listdir(root)):
-        path = os.path.join(root, name, SKILL_FILE)
-        if os.path.isfile(path):
-            skills.append(SourceFile(next_ref(), path, ROLE_SKILL, "", name, read_cited_lines(path, secrets)))
+    for name, path in backfill.skill_files(root):
+        skills.append(SourceFile(next_ref(), path, ROLE_SKILL, "", name, read_cited_lines(path, secrets)))
     every_file = (*global_files, *project_files.values(), *memories, *skills)
     matches = sum(_read_text_safely(item.path, secrets)[1] for item in every_file)
     return Corpus(
