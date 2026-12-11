@@ -30,7 +30,7 @@ conversation.
 
 - Nothing was built and nothing was decided — a session of questions and
   answers leaves no residue worth writing down.
-- The user wants a commit. That is `_commit-procedure` / `plan-commit`, and
+- The user wants a commit. That is `/dev:plan-commit`, and
   this skill deliberately does not commit.
 - The user wants a cross-day report of their own activity. That is
   `daily-brief`.

@@ -13,9 +13,9 @@ working change), this skill draws the **current** codebase (how modules intercon
 **planned** state as one color-coded delta, so the whole system and the change are graspable at a
 glance — green = added, amber = changed, red = removed.
 
-It is the visual counterpart to the text contracts already in the workflow: `plan-create` defines the
-`### Architecture & Module Contracts` table, `_code-conventions` sets the standing rules, and
-`plan-review` audits against them. **This skill turns that same contract into a diagram** — it does not
+It is the visual counterpart to the text contracts already in the workflow: `/dev:plan-create` defines the
+`### Architecture & Module Contracts` table, the `dev` plugin's `references/conventions.md` sets the standing rules, and
+`/dev:plan-review` audits against them. **This skill turns that same contract into a diagram** — it does not
 invent a new source of truth; the Module Contracts table drives the delta.
 
 ## When to use
@@ -35,17 +35,17 @@ invent a new source of truth; the Module Contracts table drives the delta.
 
 | Input | Meaning |
 |-------|---------|
-| `<plan-name>` | Resolve the plan (delegate to the `_plan-resolve` skill); the delta comes from its Module Contracts + Files Modified. |
+| `<plan-name>` | Resolve the plan (run the `plan-resolve` script of the `dev` plugin); the delta comes from its Module Contracts + Files Modified. |
 | `current` or no arg | Diff the working change: `git diff --name-only <base>..HEAD` (base = the active plan's `**Base Branch:**`, else `dev`). Delta inferred from changed files. |
 | `--html` (flag) | Also emit the interactive HTML artifact. |
 
-If a plan-name is given but not found → list candidate plans and stop (same failure behaviour as `_plan-resolve`).
+If a plan-name is given but not found → list candidate plans and stop (same failure behaviour as `plan-resolve`: exit 1 not found, 2 ambiguous, 3 no plans folder).
 
 ---
 
 ## Step 1 — Resolve inputs
 
-1. **Plan mode:** delegate to `_plan-resolve` to get the plan's `file_path`. Read and extract:
+1. **Plan mode:** run `plan-resolve <plan-name>` (a script on the Bash PATH while the `dev` plugin is loaded) to get the plan's `file_path`. Read and extract:
    - the `### Architecture & Module Contracts` table rows (module · responsibility · inputs→outputs · **must NOT know about**),
    - `## Definitions` (load-bearing terms — carry them into diagram labels/notes so nothing is reinterpreted),
    - every phase's `**Files Modified:**` list.
@@ -68,7 +68,7 @@ If a plan-name is given but not found → list candidate plans and stop (same fa
      `__init__`), **fall back** to hand-authoring the diagram from reading the code + the Module
      Contracts, and say so in the output.
 2. **Distill** the raw pyreverse output into a legible Mermaid `flowchart` (do not paste the raw dump):
-   - Group nodes by the layer order from `~/.claude/knowledge/data-pipeline-engineering/02-architecture-principles-and-patterns.md`
+   - Group nodes by the layer order the project states (its `CLAUDE.md` Dev workflow section or architecture docs), for example
      (Orchestration → Visualization → Statistical → Computation → Transformation → I/O) **or** by the
      project's own pipeline-stage subpackages (e.g. `acquisition → preprocessing → primary_processing →
      merging → postprocessing → analysis → utils`). Use Mermaid `subgraph` per layer/stage.
@@ -90,7 +90,7 @@ target-state diagram (see `templates/legend.md` for the exact `classDef` block):
 Apply with Mermaid classes, e.g. `mapper:::changed` and a `classDef` block. Style changed/removed
 **edges** too (`linkStyle`), not just nodes.
 
-**Boundary check (ties to `plan-review` 5f):** for each Module Contract row, if the planned edges would
+**Boundary check (ties to `/dev:plan-review`'s conventions check):** for each Module Contract row, if the planned edges would
 make a module depend on something in its **"must NOT know about"** column, mark that edge red and add a
 `%% ⚠ boundary risk` note. Surface these in the Step 6 report — catching them here is cheaper than at review.
 
@@ -140,18 +140,18 @@ Print:
 
 | Situation | Behaviour |
 |-----------|-----------|
-| Plan not found | List candidate plans (via `_plan-resolve`), stop. |
-| Plan has no Module Contracts table | Infer modules from Files Modified; note the delta is file-derived; suggest adding the table via `/plan-create`. |
+| Plan not found | List candidate plans (via `plan-resolve`), stop. |
+| Plan has no Module Contracts table | Infer modules from Files Modified; note the delta is file-derived; suggest adding the table via `/dev:plan-create`. |
 | `pyreverse` import error / not a package | Hand-author the current diagram from code + contracts; note the fallback in the doc. |
 | No `docs/architecture/` dir | Create it. |
 | Non-Python project | Skip pyreverse; hand-author from code reading. |
 | Diagram too large to grasp | Split by layer/stage into multiple `subgraph`s, or recommend `--html` for pan/zoom. |
 
 ## Reuse (do not reinvent)
-- `_plan-resolve` — plan lookup + canonical field set.
+- `plan-resolve` (script of the `dev` plugin) — plan lookup + canonical field set.
 - `deploy-workflow/SKILL.md` Step 2 — package-root / layout auto-detection.
-- `plan-create`'s `### Architecture & Module Contracts` — the structured delta source.
-- `_code-conventions` + knowledge file `02-architecture-principles-and-patterns.md` — layer ordering.
+- `/dev:plan-create`'s `### Architecture & Module Contracts` — the structured delta source.
+- The `dev` plugin's `references/conventions.md`, plus any layering guide the project's `CLAUDE.md` Dev workflow section names — layer ordering.
 - Templates: [templates/archdiff.md](templates/archdiff.md) · [templates/legend.md](templates/legend.md) · [templates/archdiff.html](templates/archdiff.html).
 
 ## Out of scope (future companion)
