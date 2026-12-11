@@ -17,7 +17,8 @@
                                        symlinks need admin)
       4. ~/.claude/settings.json    <- from setup/settings.hooks.json, with this
                                        machine's python.exe filled in: hook events
-                                       (each replaced wholesale), top-level settings
+                                       (this repo's entries replaced, entries from
+                                       anything else kept), top-level settings
                                        (cleanupPeriodDays) set, and env merged key
                                        by key (template keys win, other existing
                                        env keys are kept)
@@ -40,13 +41,17 @@
     Registers this machine's upkeep tasks in step 7. Off by default, so other
     machines are unaffected. See upkeep/README.md.
 
+.PARAMETER SettingsOnly
+    Path of a settings.json: run only step 4, on that file, and stop.
+
 .EXAMPLE
     git clone git@github.com:bas1l/claude-skills.git $HOME\.claude\skills
     pwsh -File $HOME\.claude\skills\setup\install.ps1
 #>
 param(
     [string]$Python,
-    [switch]$RegisterUpkeep
+    [switch]$RegisterUpkeep,
+    [string]$SettingsOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -73,6 +78,42 @@ function Sync-File($src, $dst) {
     Write-Host "    copied: $dst"
 }
 
+# True when a hook handler is this repo's to replace: it runs a script the template registers
+# (any event), or a script of ~/.claude hooks that no longer exists, or it equals a template
+# handler. A script registered only in settings.json is kept.
+function Get-HookScript($handler) {
+    $text = ((@($handler['command']) + @($handler['args'])) -join ' ') -replace '\\', '/'
+    $dir = [regex]::Escape(($claudeDir -replace '\\', '/'))
+    $m = [regex]::Match($text, "$dir/(skills/)?hooks/[^`"']+?\.(py|ps1)(?![\w.])", 'IgnoreCase')
+    if ($m.Success) { return $m.Value }
+}
+function Test-OwnHandler($handler, $templateHandlers) {
+    $script = Get-HookScript $handler
+    if ($script) {
+        $registered = @($template.hooks.Values | ForEach-Object { $_ } | ForEach-Object { $_['hooks'] } | ForEach-Object { Get-HookScript $_ })
+        return ($registered -contains $script) -or -not (Test-Path -LiteralPath $script)
+    }
+    foreach ($t in $templateHandlers) {
+        if ($t['command'] -eq $handler['command'] -and (@($t['args']) -join "`n") -eq (@($handler['args']) -join "`n")) { return $true }
+    }
+    return $false
+}
+
+# The template's entries for one event, then the existing entries this repo does not own.
+function Merge-HookEvent($existing, $templateEntries) {
+    $templateHandlers = @($templateEntries | ForEach-Object { $_['hooks'] })
+    $merged = @($templateEntries)
+    foreach ($entry in @($existing | Where-Object { $_ })) {
+        $foreign = @($entry['hooks'] | Where-Object { -not (Test-OwnHandler $_ $templateHandlers) })
+        if (-not $foreign.Count) { continue }
+        if ($foreign.Count -eq @($entry['hooks']).Count) { $merged += $entry; continue }
+        $kept = [ordered]@{}
+        foreach ($key in $entry.Keys) { $kept[$key] = if ($key -eq 'hooks') { , $foreign } else { $entry[$key] } }
+        $merged += $kept
+    }
+    return , $merged
+}
+
 # ── 0. Sanity ────────────────────────────────────────────────────────────────
 $expectedRepo = Join-Path $claudeDir 'skills'
 if ((Resolve-Path (Join-Path $setupDir '..')).Path -ne (Resolve-Path $expectedRepo -ErrorAction SilentlyContinue).Path) {
@@ -93,6 +134,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 Write-Host "Python for hooks: $Python"
 
+if (-not $SettingsOnly) {
 # ── 1. CLAUDE.md -> @import ──────────────────────────────────────────────────
 Write-Host "`n[1/7] Global CLAUDE.md"
 $claudeMd = Join-Path $claudeDir 'CLAUDE.md'
@@ -116,9 +158,11 @@ foreach ($sub in 'commands', 'hooks') {
     }
 }
 
+}
+
 # ── 4. settings.json hooks ───────────────────────────────────────────────────
 Write-Host "`n[4/7] settings.json hooks and settings"
-$settingsPath = Join-Path $claudeDir 'settings.json'
+$settingsPath = if ($SettingsOnly) { $SettingsOnly } else { Join-Path $claudeDir 'settings.json' }
 $template = (Get-Content (Join-Path $setupDir 'settings.hooks.json') -Raw).
     Replace('{{PYTHON}}', ($Python -replace '\\', '/')).
     Replace('{{CLAUDE_DIR}}', ($claudeDir -replace '\\', '/')) |
@@ -142,7 +186,7 @@ foreach ($key in $template.settings.Keys) {
     }
 }
 foreach ($event in $template.hooks.Keys) {
-    $settings.hooks[$event] = $template.hooks[$event]
+    $settings.hooks[$event] = Merge-HookEvent $settings.hooks[$event] $template.hooks[$event]
 }
 $after = $settings | ConvertTo-Json -Depth 50
 if ($before -eq $after) {
@@ -152,6 +196,8 @@ if ($before -eq $after) {
     Set-Content -Path $settingsPath -Value $after
     Write-Host "    updated keys: $($template.settings.Keys -join ', '); events: $($template.hooks.Keys -join ', ')"
 }
+
+if ($SettingsOnly) { return }
 
 # ── 5. PowerShell profile -> cc launcher ─────────────────────────────────────
 Write-Host "`n[5/7] PowerShell profile (cc launcher)"

@@ -39,6 +39,11 @@
       "name": "hellosverre-mods",
       "source": "github",
       "repo": "hellosverre/claude-skins"
+    },
+    {
+      "name": "research-tools",
+      "source": "github",
+      "repo": "SDAMcIntyre/lit-review-plugin"
     }
   ],
   "plugins": [
@@ -51,11 +56,11 @@
       "enabled": true
     },
     {
-      "id": "filetree@claude-code-filetree",
+      "id": "frontend-design@claude-plugins-official",
       "enabled": true
     },
     {
-      "id": "frontend-design@claude-plugins-official",
+      "id": "lit-review@research-tools",
       "enabled": true
     },
     {

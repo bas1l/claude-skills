@@ -10,12 +10,13 @@
 $CLAUDE_MODEL_DEFAULT = "sonnet"
 $CLAUDE_MODEL_FAST    = "haiku"
 $CLAUDE_MODEL_POWER   = "opus"
+$CLAUDE_MODEL_FABLE   = "fable"
 
 # ── Smart compound launcher ──────────────────────────────────────────────────
 # Usage: cc [compound] [extra claude flags]
 # Compound is any combination of tokens in any order, no spaces:
 #   account : 2          (omit = Account A)
-#   model   : s=Sonnet   h=Haiku   o=Opus   (omit = Sonnet default)
+#   model   : s=Sonnet   h=Haiku   o=Opus   f=Fable   (omit = Sonnet default)
 #   perms   : dsp        (omit = normal)
 #
 # Examples:
@@ -25,6 +26,8 @@ $CLAUDE_MODEL_POWER   = "opus"
 #   cc h         → Account A, Haiku
 #   cc 2hdsp     → Account B, Haiku, skip permissions
 #   cc dsp2o     → Account B, Opus, skip permissions
+#   cc f         → Account A, Fable
+#   cc 2fdsp     → Account B, Fable, skip permissions
 function cc {
     param(
         [string]$Compound = "",
@@ -44,7 +47,8 @@ function cc {
     if ($Compound -match "2")   { $account = "2";   $stripped = $stripped -replace "2",   "" }
 
     # ── Model detection on clean string ──────────────────────────────────
-    if     ($stripped -match "o") { $model = $CLAUDE_MODEL_POWER }
+    if     ($stripped -match "f") { $model = $CLAUDE_MODEL_FABLE }
+    elseif ($stripped -match "o") { $model = $CLAUDE_MODEL_POWER }
     elseif ($stripped -match "h") { $model = $CLAUDE_MODEL_FAST }
     else                          { $model = $CLAUDE_MODEL_DEFAULT }
 

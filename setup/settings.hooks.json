@@ -1,5 +1,5 @@
 {
-  "_comment": "Merged into ~/.claude/settings.json by install.ps1. Each top-level key under 'settings' is set in settings.json, except 'env', which is merged key by key (template keys win; other keys already in settings.json are kept); each event under 'hooks' REPLACES that event in settings.json; keys and events not listed are left alone. Placeholders: {{PYTHON}} = python.exe, {{CLAUDE_DIR}} = ~/.claude (forward slashes).",
+  "_comment": "Merged into ~/.claude/settings.json by install.ps1. Each top-level key under 'settings' is set in settings.json, except 'env', which is merged key by key (template keys win; other keys already in settings.json are kept); each event under 'hooks' is merged: this repo's own hook entries are replaced by the ones below, entries from anything else are kept after them; keys and events not listed are left alone. Placeholders: {{PYTHON}} = python.exe, {{CLAUDE_DIR}} = ~/.claude (forward slashes).",
   "settings": {
     "cleanupPeriodDays": 36500,
     "env": {
@@ -21,6 +21,35 @@
             ],
             "timeout": 10,
             "statusMessage": "Assigning subagent model"
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash|PowerShell|Read|Edit|Write|NotebookEdit|Grep|Glob|WebFetch|WebSearch|Monitor|CronCreate|ScheduleWakeup|mcp__claude-in-chrome__.*)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{PYTHON}}",
+            "args": [
+              "{{CLAUDE_DIR}}/skills/hooks/manager-guard/manager_guard.py",
+              "guard"
+            ],
+            "timeout": 10,
+            "statusMessage": "Manager guard"
+          }
+        ]
+      },
+      {
+        "matcher": "^(Bash|PowerShell)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{PYTHON}}",
+            "args": [
+              "{{CLAUDE_DIR}}/skills/hooks/compute-guard/compute_guard.py"
+            ],
+            "timeout": 15,
+            "statusMessage": "Compute guard"
           }
         ]
       }
@@ -48,6 +77,33 @@
             ],
             "timeout": 30,
             "statusMessage": "Co-locating session temp data"
+          }
+        ]
+      },
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{PYTHON}}",
+            "args": [
+              "{{CLAUDE_DIR}}/skills/hooks/orca-worktree-junction/orca_worktree_junction.py"
+            ],
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{PYTHON}}",
+            "args": [
+              "{{CLAUDE_DIR}}/skills/hooks/folder-reminders/folder_reminders.py"
+            ],
+            "timeout": 10,
+            "statusMessage": "Checking folder reminders"
           }
         ]
       },
@@ -107,7 +163,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"{{PYTHON}}\" \"{{CLAUDE_DIR}}/skills/hooks/tldr-gate/tldr_switch.py\"",
+            "command": "{{PYTHON}}",
+            "args": [
+              "{{CLAUDE_DIR}}/skills/hooks/tldr-gate/tldr_switch.py"
+            ],
             "timeout": 10,
             "statusMessage": "TL;DR gate switch"
           }
@@ -117,9 +176,54 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"{{PYTHON}}\" \"{{CLAUDE_DIR}}/skills/hooks/msg-clock/msg_clock.py\" prompt",
+            "command": "{{PYTHON}}",
+            "args": [
+              "{{CLAUDE_DIR}}/skills/hooks/msg-clock/msg_clock.py",
+              "prompt"
+            ],
             "timeout": 10,
             "statusMessage": "Message clock"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{PYTHON}}",
+            "args": [
+              "{{CLAUDE_DIR}}/skills/hooks/job-watch/job_watch_hook.py",
+              "prompt"
+            ],
+            "timeout": 20,
+            "statusMessage": "Checking background jobs"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{PYTHON}}",
+            "args": [
+              "{{CLAUDE_DIR}}/skills/hooks/status-trigger/status_trigger.py"
+            ],
+            "timeout": 10,
+            "statusMessage": "ETA ping check"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{PYTHON}}",
+            "args": [
+              "{{CLAUDE_DIR}}/skills/hooks/manager-guard/manager_guard.py",
+              "prompt"
+            ],
+            "timeout": 10,
+            "statusMessage": "Manager guard"
           }
         ]
       }
@@ -156,7 +260,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"{{PYTHON}}\" \"{{CLAUDE_DIR}}/skills/hooks/tldr-gate/tldr_gate.py\"",
+            "command": "{{PYTHON}}",
+            "args": [
+              "{{CLAUDE_DIR}}/skills/hooks/tldr-gate/tldr_gate.py"
+            ],
             "timeout": 10,
             "statusMessage": "TL;DR gate"
           }
@@ -166,9 +273,43 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"{{PYTHON}}\" \"{{CLAUDE_DIR}}/skills/hooks/msg-clock/msg_clock.py\" reply",
+            "command": "{{PYTHON}}",
+            "args": [
+              "{{CLAUDE_DIR}}/skills/hooks/msg-clock/msg_clock.py",
+              "reply"
+            ],
             "timeout": 10,
             "statusMessage": "Message clock"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{PYTHON}}",
+            "args": [
+              "{{CLAUDE_DIR}}/skills/hooks/job-watch/job_watch_hook.py",
+              "stop"
+            ],
+            "timeout": 20,
+            "statusMessage": "Checking background jobs"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{PYTHON}}",
+            "args": [
+              "{{CLAUDE_DIR}}/skills/hooks/job-watch/job_watch_hook.py",
+              "subagent-stop"
+            ],
+            "timeout": 20,
+            "statusMessage": "Checking background jobs"
           }
         ]
       }
