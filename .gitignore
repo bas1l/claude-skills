@@ -18,3 +18,6 @@ hooks/*/*.log
 
 # Per-machine personal-data terms for the pre-commit hook (one per line)
 .githooks/denylist.local
+
+# Private, machine-specific skills (personal data allowed; never committed)
+private-*/

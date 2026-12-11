@@ -60,18 +60,41 @@ review the diff and commit it. Capture stops if an MCP server's URL or arguments
 | `<skill>/SKILL.md` | Global skills | Directly: this repo *is* `~/.claude/skills` |
 | `hooks/tldr-gate/` | TL;NR summary rules (UserPromptSubmit), log-only check (Stop), and a summary added on screen when a long reply has none (MessageDisplay) | Referenced in place by `settings.json` |
 | `hooks/session-colocate/` | SessionStart hook: moves the session's `%TEMP%` dir (scratchpad, tasks) next to its transcript and leaves a junction ([README](hooks/session-colocate/README.md)) | Referenced in place by `settings.json` |
+| `hooks/manager-guard/` | Keeps the main conversation to delegating (PreToolUse), with a per-prompt reminder and an on/off switch (UserPromptSubmit); see [Manager guard](#manager-guard) | Referenced in place by `settings.json` |
+| `hooks/compute-guard/` | PreToolUse hook (Bash, PowerShell): denies heavy local modelling commands and prints the compute-runner command; see [Compute guard](#compute-guard) | Referenced in place by `settings.json` |
 | `hooks/upkeep_status/` | SessionStart hook: one warning line when an upkeep run failed | Referenced in place by `settings.json` |
 | `upkeep/`, `upkeep-review/` | Scheduled upkeep of this setup ([README](upkeep/README.md)) | Tasks registered only with `install.ps1 -RegisterUpkeep` |
 | `setup/claude/CLAUDE.md` | Global instructions | `~/.claude/CLAUDE.md` is a one-line `@import` of it |
 | `setup/claude/guidance/` | Guidance read on demand ([which Claude Code feature for which purpose](setup/claude/guidance/claude-code-features.md)) | Pointer in `setup/claude/CLAUDE.md`, read in place |
 | `setup/claude/commands/` | Slash commands (`/polish`) | Copied to `~/.claude/commands/` |
 | `setup/claude/hooks/` | Brainstorm SessionStart nudge, speak / on-stop scripts | Copied to `~/.claude/hooks/` (their state flags live there) |
-| `setup/settings.hooks.json` | Hook registrations and `cleanupPeriodDays` | Merged into `~/.claude/settings.json`, which keeps its other keys; the events and top-level keys listed in the template are replaced |
+| `setup/settings.hooks.json` | Hook registrations and `cleanupPeriodDays` | Merged into `~/.claude/settings.json`, which keeps its other keys; the top-level keys listed in the template are replaced, and in each listed event only this repo's own hook entries (other programs' entries are kept) |
 | `setup/plugins-mcp.json` | Marketplaces, user-scope plugins and MCP servers | Reconciled by `setup/plugins-mcp.ps1` (installer step 6), which also captures it |
 | `setup/pwsh/cc.ps1` | `cc` launcher | Dot-sourced from `$PROFILE` |
 | `synced/` | Built-in skills that Claude Code syncs itself | Git-ignored |
 
 Edit files in this repo, not the copies under `~/.claude`: the installer overwrites those copies (after backing them up).
+
+## Manager guard
+
+`hooks/manager-guard/manager_guard.py` enforces the manager-only section of `setup/claude/CLAUDE.md`. On the main thread (hook input without `agent_id`) it denies Bash, PowerShell, Read, Edit, Write, NotebookEdit, Grep, Glob, WebFetch, WebSearch, Monitor and the Claude in Chrome tools, and tells the agent to delegate. Subagents and all other tools are unaffected. In Code Mode, `REPL` stays open and the calls inside it are checked.
+
+- **Switch, per session:** type `manager off`, `manager on` or `manager status` as the whole prompt. Task notifications and peer messages arrive wrapped, so they cannot match; scheduling the phrase (CronCreate, ScheduleWakeup) is denied.
+- **Exempt:** headless `claude -p` (`CLAUDE_CODE_ENTRYPOINT=sdk-cli`) and any session started with `CLAUDE_MANAGER_GUARD=off`. Set that variable for worker sessions that another program starts as top-level sessions.
+- **Failure:** on bad input or a crash the guard writes to stderr and lets the call through, so it cannot lock you out.
+- **Limit:** the off-state is a file under `~/.claude/state/manager-guard/`, which a subagent could technically write.
+
+Register without the other install steps: `pwsh -File $HOME\.claude\skills\setup\install.ps1 -SettingsOnly $HOME\.claude\settings.json`. Tests: `python -m pytest hooks/manager-guard`.
+
+## Compute guard
+
+`hooks/compute-guard/compute_guard.py` keeps heavy modelling work off the PC when the private runner (`private-compute-server/`, git-ignored, holds the host data) is configured. It denies, in Bash and PowerShell, for main thread and subagents alike: Python scripts, `-c` code or stdin that import build123d, OCP, cadquery, trimesh or manifold3d (directly or through local modules, two levels), in a project with `config/compute.json` or `cad/params.py` or under a `cad` folder; pytest on such tests; headless `orca-slicer` (`--slice`, `--outputdir`, `--export-*`). The denial text holds the exact runner command. Never blocked: the runner, ssh/scp, git, editors, Blender, `python -c` without those imports or that only prints a library version, imports that occur only in comments or strings, GUI OrcaSlicer, pytest elsewhere, and `scripts/view_step.py` (the cad-modeling display-only viewer template) while its content equals the template (normalised sha256; a renamed build script does not match). Workflow: build on the runner, pull the STEP, view it locally. `cad/assembly.py` stays denied. The denial text does not name the override; it only says the user can lift the guard. No `server.json` in the runner folder = no-op.
+
+- **Server unreachable:** the call is still denied, with a message to ask the user; nothing runs locally by itself.
+- **Override (user only):** set `COMPUTE_GUARD=off` in the environment of the Claude Code session, or create `~/.claude/state/compute-guard/off`. Agents must not set either.
+- **Failure:** a crash or bad input logs to stderr and `~/.claude/state/compute-guard/guard.log` and lets the call through.
+- **Limit:** it reads command text and script imports only. It cannot see a script built at run time, a program started from inside another script, an interpreter given by an unusual wrapper, or a project it cannot match (no marker, not under `cad`).
+- **Install:** the registration is in `setup/settings.hooks.json`, so a normal `install.ps1` run adds it. To register only this hook, merge its PreToolUse entry by hand (backup first). **Undo:** remove that entry from `~/.claude/settings.json` (or run `python hooks/compute-guard/install_hook.py --remove`). Tests: `python -m pytest hooks/compute-guard`.
 
 ## `cc` launcher
 
