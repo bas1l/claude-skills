@@ -24,3 +24,10 @@ private-*/
 
 # Retired skills kept for reference (never committed)
 .trash/
+
+# Machine-local links to skills installed elsewhere (not part of this repo)
+/orca-cli
+/orchestration
+
+# Dated backup copies of edited files
+*.bak-*
