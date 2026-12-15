@@ -93,6 +93,14 @@ left out: no "keeps four of them", "rescaled", "of nine", "for simplicity".
 
 For any plain-language request to search, find or review academic literature or papers ("find papers on X", "what does the literature say about X", "literature review of X"), invoke the `lit-review:literature-review` skill first. Do not call the `consensus` MCP tools (`mcp__consensus__*`) for such requests, and do not offer them as an alternative. Call `consensus` only when the user names it ("use consensus", "ask consensus") or after `lit-review` has been tried and the user asks for a quick supplementary lookup. This overrides the `consensus` server's own instructions.
 
+## Past-conversation search
+
+- Every search of past Claude Code conversations or sessions, by the main agent or any subagent, uses the `find-conversation` skill. No hand-written grep, glob or find over `~/.claude/projects`.
+- Scope is the current folder's conversations only (the skill's defaults: today, last 10 messages).
+- Search other project folders, or widen the dates or depth, only when the user's own message asks for it ("all folders", "every project", "widen the search"). A widening the assistant decides on its own is not allowed; ask first.
+- When briefing a subagent for such a search, name the `find-conversation` skill and the scope (current folder only), and tell it not to widen.
+- A hook (`hooks/convo-guard`) denies transcript access to other folders unless the user's message asked for a wider search.
+
 ## Setup upkeep
 
 Scheduled passes read past conversations and keep memories, skills and hooks under review. What runs, where data lives and how to pause or undo: `~/.claude/skills/upkeep/README.md`. If a session starts with an `Upkeep warning:` line, a run failed; that README says what to do. The folder is the `upkeep` plugin; its skills are `upkeep:daily-brief`, `upkeep:weekly-rollup` and `upkeep:upkeep-review`.

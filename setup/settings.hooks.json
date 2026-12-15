@@ -66,6 +66,21 @@
             "statusMessage": "Compute guard"
           }
         ]
+      },
+      {
+        "matcher": "^(Bash|PowerShell|Grep|Glob|Read|Monitor|Write|Edit|MultiEdit|NotebookEdit)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{PYTHON}}",
+            "args": [
+              "{{CLAUDE_DIR}}/skills/hooks/convo-guard/convo_guard.py",
+              "guard"
+            ],
+            "timeout": 10,
+            "statusMessage": "Conversation-search guard"
+          }
+        ]
       }
     ],
     "SessionStart": [
@@ -202,6 +217,20 @@
             ],
             "timeout": 10,
             "statusMessage": "Manager guard"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{PYTHON}}",
+            "args": [
+              "{{CLAUDE_DIR}}/skills/hooks/convo-guard/convo_guard.py",
+              "prompt"
+            ],
+            "timeout": 10,
+            "statusMessage": "Conversation-search scope"
           }
         ]
       }

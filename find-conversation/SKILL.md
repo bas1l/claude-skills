@@ -1,11 +1,11 @@
 ---
 name: find-conversation
-description: Find a past Claude Code conversation of the current project quickly, by a literal string in its last messages, searching only today's session files. USE THIS SKILL when the user says "find the conversation where...", "which conversation was about...", "what was the last conversation about X", "search our conversations for <string>", "look at today's conversations", "which session did I say...", "find the session that mentions...", or when `claude --continue` resumed the wrong session, picked a session that "is running in the background", or the user needs the session id to resume with `claude --resume`. Do NOT use it for searching the current conversation, for files in the project, or for other projects' history unless the user explicitly asks to widen the scope.
+description: Search, recall or find past Claude Code conversations or sessions. USE THIS SKILL for ANY request to look back at earlier conversations, by the main agent or a subagent, for example "didn't we talk about...", "did we discuss...", "what did we decide about...", "remember when...", "in a previous session...", "find the session/conversation where...", "which conversation was about...", "search past conversations for <string>", "what was the last conversation about X", "which session did I say...", or when `claude --continue` resumed the wrong session and the user needs a session id for `claude --resume`. Default scope, deliberately narrow: the current folder's conversations only, sessions modified today, the last 10 messages of each, matched on a literal string. Other project folders, older dates or more messages happen only when the user's own message explicitly asks for it (the script has -Cwd, -Days, -Since and -Last for that). Never hand-grep ~/.claude/projects instead. Not for searching the current conversation or project files.
 ---
 
 # find-conversation: narrow, fast search of past sessions
 
-Run the script ONCE, report its output, stop. The scope is deliberately narrow: the current project, today's sessions, the last 10 messages of each. Widening it is what made earlier searches slow.
+This skill is the only way to search past Claude Code conversations, for the main agent and every subagent. Run the script ONCE, report its output, stop. The scope is deliberately narrow: the current project folder, today's sessions, the last 10 messages of each. Widening it is what made earlier searches slow, and only the user may widen it, in their own message. A hook denies transcript access to other folders unless the user's message asked for a wider search.
 
 ## Run
 
@@ -16,21 +16,22 @@ pwsh -NoProfile -File "$HOME/.claude/skills/find-conversation/find-conversation.
 - `-Search`: literal, case-insensitive text (not a pattern), for example `claude --continue`. Take it from the user's words; if they gave only a topic, use the most distinctive word or phrase.
 - Run it from the project folder the user opened Claude Code in (the current working directory). The script derives the transcript folder from it (every non-alphanumeric character becomes `-`, so `C:\Users\x` becomes `C--Users-x`) and never touches other project folders.
 - The current session is excluded automatically using the environment variable `CLAUDE_CODE_SESSION_ID`. A subagent inherits its parent's id, so the parent (manager) session is excluded too. If the variable is empty, pass `-Exclude <session id>`; your own id is the newest `.jsonl` file name in the project's transcript folder, or the id the user gives.
-- Optional widening, only when the user asks:
+- Current limits, which you must not change on your own: sessions modified today (since local midnight), the last 10 text messages of each session, the current folder only.
+- Widening, only when the user's own message asks for it (the script supports all four):
   - `-Days N`: sessions modified in the last N days (1 = today, the default).
   - `-Since 2026-12-01`: sessions modified on or after a date.
   - `-Last N`: messages inspected per session (default 10).
-  - `-Cwd <folder>`: another project folder, only if the user names it.
+  - `-Cwd <folder>`: another project folder, only if the user names it. All folders at once is not supported by the script; run it once per folder the user names.
 
 ## Report
 
 - Relay the script output compactly: for each match the session id, last-modified time, first prompt, the matching sentence and whether it looks still running.
-- If nothing matches, the script lists today's sessions (id, time, first prompt) so the user can choose. Report that list and ask which one; do not search again.
+- If nothing matches, the script lists today's sessions (id, time, first prompt) so the user can choose. Report that list and ask which one; do not search again, and offer the wider scope instead of taking it.
 - Resume a finished session with `claude --resume <session id>`. A session that looks still running (written to within the last 2 minutes) cannot be resumed; `claude agents` attaches to it.
 - "Looks still running" is a heuristic based on the file's last write time, not a certainty.
 
-## Never, unless the user asks
+## Never, unless the user's own message asks
 
-- Search other projects' transcript folders, all dates, or full transcripts.
+- Search other projects' transcript folders, older dates, or more messages.
 - Run a second or broader search, grep the `.jsonl` files by hand, or open transcripts to explore.
 - Print whole transcripts or long message bodies.
