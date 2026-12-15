@@ -1,0 +1,9 @@
+PARKED – not active. Imported from academic-writing-skills (Wenyu Chiou, MIT licence). Needs review before activation.
+
+Contents (copied unchanged below the header line):
+
+- overclaim-and-mechanism-tables.md: sections 6 (overclaim language) and 7 (mechanistic trigger phrases) of references/banned_words.md.
+- reviewer-response-workflow.md: the rebuttal-letter workflow.
+- LICENSE: the MIT licence and copyright notice of the author, Wenyu Chiou.
+
+Nothing in SKILL.md, the section files or the rule files references or loads this folder. Known conflicts to settle at review time: the source allows "results suggest" in Results, a dash budget, "novel" or "first" with a hedge, and deletes "Notably/Importantly/Moreover" (humanizer_academic keeps them); the house rules differ on each.
