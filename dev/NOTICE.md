@@ -1,6 +1,6 @@
 # Notices
 
-The question rounds of the `interview` step (the design tree of decisions, the frontier asked in one round, a recommended answer per question, facts looked up by subagents) adapt a questioning skill by Matt Pocock, which is published under the MIT licence:
+The question rounds of the `interview` step (the design tree of decisions, the frontier asked in one round, a recommended answer per question, facts looked up by subagents) adapt a questioning skill by Matt Pocock. The glossary and decision-record practices of its Capture step (an `Avoid:` line for rejected synonyms, project-specific terms only, single-paragraph decision records in `docs/adr/` with sequential numbers, the short list of what qualifies) adapt the domain-modeling skill of the same author (mattpocock/skills, commit 5863806). Both are published under the MIT licence:
 
 MIT License
 

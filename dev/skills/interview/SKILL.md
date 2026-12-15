@@ -63,7 +63,18 @@ Q2. <title>: ...
 
 ## Step 4: Capture
 
-After each round update the brainstorm file. A resolved term goes into the project's `GLOSSARY.md` when one exists (term, one-sentence definition, no implementation detail). A decision gets an ADR in `docs/adr/` only when it is hard to reverse, surprising without context and the result of a real trade-off. Use the date from `date +"%Y-%m-%d"`; no scores.
+After each round update the brainstorm file. Use the date from `date +"%Y-%m-%d"`; no scores.
+
+The glossary and the decision records belong to the project, not to the brainstorm. Create `GLOSSARY.md` or `docs/adr/` only after the user confirms, when the first term or decision is settled; afterwards update them in place.
+
+- Glossary: one `GLOSSARY.md` per project (no multi-context maps).
+  - Only terms specific to this project; general programming concepts do not belong.
+  - Each entry: the term, a definition of one or two sentences saying what it is, not what it does, with no implementation detail, and an `Avoid:` line listing the rejected synonyms.
+  - Be opinionated: when several words name one concept, pick the best and list the others under `Avoid:`.
+- Decision records: `docs/adr/NNNN-slug.md`, numbered from the highest existing number.
+  - One paragraph: context, decision, reason. Add Status, Considered options or Consequences only when they add value.
+  - Write one only when all three hold: hard to reverse, surprising without context, and a real trade-off between alternatives.
+  - What qualifies: architectural shape, integration patterns, technology choices with lock-in, boundary and scope decisions, deliberate deviations from the obvious path, constraints not visible in the code, non-obvious rejected alternatives.
 
 ## Step 5: Stop
 
