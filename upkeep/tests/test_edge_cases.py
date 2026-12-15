@@ -459,7 +459,7 @@ def test_no_transcript_note_or_ledger_is_tracked_in_this_repository():
 
 def test_session_ids_in_upkeep_code_are_synthetic():
     tracked = subprocess.run(
-        ["git", "-C", str(REPO), "ls-files", "upkeep", "upkeep-review", "hooks/upkeep_status"], capture_output=True, encoding="utf-8", check=True,
+        ["git", "-C", str(REPO), "ls-files", "upkeep", "hooks/upkeep_status"], capture_output=True, encoding="utf-8", check=True,
     ).stdout.splitlines()
     pattern = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")
     found = {

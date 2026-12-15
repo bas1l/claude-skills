@@ -65,7 +65,7 @@ review the diff and commit it. Capture stops if an MCP server's URL or arguments
 | `hooks/manager-guard/` | Keeps the main conversation to delegating (PreToolUse), with a per-prompt reminder and an on/off switch (UserPromptSubmit); see [Manager guard](#manager-guard) | Referenced in place by `settings.json` |
 | `hooks/compute-guard/` | PreToolUse hook (Bash, PowerShell): denies heavy local modelling commands and prints the compute-runner command; see [Compute guard](#compute-guard) | Referenced in place by `settings.json` |
 | `hooks/upkeep_status/` | SessionStart hook: one warning line when an upkeep run failed | Referenced in place by `settings.json` |
-| `upkeep/`, `upkeep-review/` | Scheduled upkeep of this setup ([README](upkeep/README.md)) | Tasks registered only with `install.ps1 -RegisterUpkeep` |
+| `upkeep/` | The `upkeep` plugin and the scheduled upkeep of this setup ([README](upkeep/README.md)): the passes and their code, plus the skills `upkeep:daily-brief`, `upkeep:weekly-rollup` and `upkeep:upkeep-review` in `upkeep/skills/` | Skills: directly, as a skills-directory plugin. Tasks: registered only with `install.ps1 -RegisterUpkeep` |
 | `setup/claude/CLAUDE.md` | Global instructions | `~/.claude/CLAUDE.md` is a one-line `@import` of it |
 | `setup/claude/guidance/` | Guidance read on demand ([which Claude Code feature for which purpose](setup/claude/guidance/claude-code-features.md)) | Pointer in `setup/claude/CLAUDE.md`, read in place |
 | `setup/claude/commands/` | Slash commands (none at present) | Copied to `~/.claude/commands/` |

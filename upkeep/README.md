@@ -4,6 +4,21 @@ Scheduled passes that read the Claude Code conversations on this PC, keep memori
 
 The model is called with no tools, or with only the web tools for research. Scripts do all reading, checking and writing.
 
+## The upkeep plugin
+
+This folder is also a Claude Code plugin named `upkeep` (`.claude-plugin/plugin.json`), loaded in place from the skills directory like `dev`, with nothing to install. Everything about upkeep sits here:
+
+| Part | Where |
+|---|---|
+| Passes, code, config, tests | this folder (`Invoke-Upkeep.ps1`, `*.py`, `config.json`, `tests/`) |
+| Scheduled tasks | registered by `Register-UpkeepTasks.ps1`; they run `upkeep/Invoke-Upkeep.ps1` in place |
+| Skills | `skills/daily-brief` (`/upkeep:daily-brief`), `skills/weekly-rollup` (`/upkeep:weekly-rollup`), `skills/upkeep-review` (`/upkeep:upkeep-review`, the weekly review) |
+| Session-start warning hook | `hooks/upkeep_status/` at the top of the repository, registered in `setup/settings.hooks.json` |
+
+Two things stay outside on purpose. The hook stays in `settings.json`: the installer writes the Python interpreter into it, while a plugin hook would have to find `python` on `PATH`, which on this PC is the Windows Store stub, and a failure alert that silently does not run is worse than none. The daily brief's and weekly rollup's runner scripts and data stay in `~/.claude/daily-brief/`, where the tasks `Claude Code Daily Brief` and `Claude Code Weekly Rollup` run them; `upkeep:daily-brief` and `upkeep:weekly-rollup` only read and print what those write.
+
+A skill's ledger is named after its plugin: `ledgers/global/skill/upkeep%3Adaily-brief.json`, and likewise for the other two. The ledgers of the former names are in `ledgers/archived/upkeep-plugin-migration/`.
+
 ## What runs when
 
 All times are local and stay local across daylight saving.

@@ -57,7 +57,7 @@ $utf8 = [System.Text.UTF8Encoding]::new($false)
 $OutputEncoding = $utf8
 [Console]::OutputEncoding = $utf8
 
-$SESSION_PROMPT = 'Run the upkeep-review skill'
+$SESSION_PROMPT = 'Run the upkeep:upkeep-review skill'
 $SHORTCUT_NAME = 'Claude Upkeep Review.lnk'
 $WINDOW_MINIMIZED = 7
 $POPUP_ERROR_ICON = 16

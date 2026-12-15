@@ -95,7 +95,7 @@ For any plain-language request to search, find or review academic literature or 
 
 ## Setup upkeep
 
-Scheduled passes read past conversations and keep memories, skills and hooks under review. What runs, where data lives and how to pause or undo: `~/.claude/skills/upkeep/README.md`. If a session starts with an `Upkeep warning:` line, a run failed; that README says what to do.
+Scheduled passes read past conversations and keep memories, skills and hooks under review. What runs, where data lives and how to pause or undo: `~/.claude/skills/upkeep/README.md`. If a session starts with an `Upkeep warning:` line, a run failed; that README says what to do. The folder is the `upkeep` plugin; its skills are `upkeep:daily-brief`, `upkeep:weekly-rollup` and `upkeep:upkeep-review`.
 
 ## Skills repo updates
 

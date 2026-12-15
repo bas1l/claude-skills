@@ -1,6 +1,6 @@
 ---
 name: upkeep-review
-description: "Run the upkeep-review skill: walk Basil through the weekly review of his Claude Code setup, using the numbers on the review page. Undo a memory change, reject or approve a proposal, skip, or ask why, as in \"undo 1, approve 2, why 3\". Use when the prompt says \"Run the upkeep-review skill\", or when he asks to review the upkeep items."
+description: "Run the upkeep:upkeep-review skill: walk Basil through the weekly review of his Claude Code setup, using the numbers on the review page. Undo a memory change, reject or approve a proposal, skip, or ask why, as in \"undo 1, approve 2, why 3\". Use when the prompt says \"Run the upkeep:upkeep-review skill\", or when he asks to review the upkeep items."
 disable-model-invocation: false
 ---
 

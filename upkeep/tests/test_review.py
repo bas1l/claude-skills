@@ -29,7 +29,7 @@ SESSION = "00000000-0000-4000-8000-000000000009"
 EVIL = "<script>alert('x')</script><img src=https://evil.example/a.png>"
 UPKEEP = Path(__file__).resolve().parent.parent
 START_SCRIPT = UPKEEP / "Start-UpkeepReview.ps1"
-SKILL_FILE = UPKEEP.parent / "upkeep-review" / "SKILL.md"
+SKILL_FILE = UPKEEP / "skills" / "upkeep-review" / "SKILL.md"
 
 
 @pytest.fixture
@@ -841,7 +841,7 @@ def test_start_ignores_a_report_set_aside_and_plans_the_right_launch(tree, launc
     plan = json.loads(completed.stdout)
     assert plan["page"] == review_data.page_path(tree.paths.data_dir, WEEK)
     assert plan["working_directory"] == os.path.join(tree.paths.data_dir, "review")
-    assert plan["terminal_arguments"].endswith('"Run the upkeep-review skill"')
+    assert plan["terminal_arguments"].endswith('"Run the upkeep:upkeep-review skill"')
 
 
 def test_start_stops_when_the_review_cannot_be_brought_up_to_date(tree, launcher):
@@ -865,7 +865,7 @@ def test_shortcut_points_at_the_installed_script_under_home(tmp_path):
 def test_skill_can_be_triggered_by_the_launch_prompt_and_names_real_actions():
     text = SKILL_FILE.read_text(encoding="utf-8")
     front = text.split("---")[1]
-    assert "name: upkeep-review" in front and "Run the upkeep-review skill" in front
+    assert "name: upkeep-review" in front and "Run the upkeep:upkeep-review skill" in front
     choices = {"show", "undo", "reject", "keep", "skip", "why", "approve-skill", "approve-memory", "record-approved", "check-draft"}
     for choice in choices:
         assert choice in text

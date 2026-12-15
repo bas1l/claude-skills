@@ -963,7 +963,7 @@ def test_the_launcher_falls_back_to_the_file_with_send_off_and_the_reason(tree, 
 
 
 def test_the_skill_knows_a_batch_from_data_and_its_commands(tree):
-    text = (UPKEEP.parent / "upkeep-review" / "SKILL.md").read_text(encoding="utf-8")
+    text = (UPKEEP / "skills" / "upkeep-review" / "SKILL.md").read_text(encoding="utf-8")
     for needed in ("wait-batch", "batch-result", "batch-done", "finish-server", "model_written_option", "asks_in_session", "shown_first", "run_in_background: true"):
         assert needed in text, needed
     assert "a batch that `wait-batch` delivers" in text and "every label a model wrote" in text

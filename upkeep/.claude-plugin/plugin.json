@@ -1,0 +1,4 @@
+{
+  "name": "upkeep",
+  "description": "Upkeep of this Claude Code setup: the daily brief, the weekly rollup and the weekly review session, as /upkeep:<skill> commands, beside the scheduled upkeep passes in this folder (see README.md)."
+}

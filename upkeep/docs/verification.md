@@ -148,7 +148,7 @@ Passing means: the task result is 0, the last line has `"is_error":false` and an
 - Neither says whether `claude "/skill-name"` expands as a slash command. A web search found only third-party pages that do not settle it.
 - Watching it needs a window on the user's desktop, which was not opened during this run.
 
-**Design decision: the shortcut uses the prompt `Run the upkeep-review skill`**, which does not depend on slash expansion. **Not verified**: needs the user's click at review, which task 5.4's manual check covers.
+**Design decision: the shortcut uses the prompt `Run the upkeep:upkeep-review skill`**, which does not depend on slash expansion. **Not verified**: needs the user's click at review, which task 5.4's manual check covers.
 
 ## 0.6 S4U registration and elevation
 
@@ -218,7 +218,7 @@ These came from running Phase 1 code on real data. Measured figures stay in loca
 - **A rejection reaches further than its wording.** The gate matches the same target and action, so rejecting one of two `change` proposals on a hook also stops the other being proposed again until something new comes from the user. An item already in the review stays open. The skill tells him when he rejects one.
 - **Undo works from the change's own before and after,** with a three-way merge, because one commit per folder per pass may hold several changes. Edits in other lines stay. A newer change in the same lines refuses the undo and changes nothing.
 - **A skill branch is built with a temporary index,** not a checkout, because the skills repository is the live install: its current branch and files stay as they are. No Git hook of that repository runs for this commit.
-- **Windows Terminal quoting and the launch are not verified:** `wt.exe -d "<folder>" "<claude>" "Run the upkeep-review skill"` was not run, because it opens a window. The click test covers it. No browser was available headless, so the page was checked by reading its HTML, not by looking at it.
+- **Windows Terminal quoting and the launch are not verified:** `wt.exe -d "<folder>" "<claude>" "Run the upkeep:upkeep-review skill"` was not run, because it opens a window. The click test covers it. No browser was available headless, so the page was checked by reading its HTML, not by looking at it.
 - **The desktop shortcut points at the installed script,** which does not exist until this branch is merged. Until then, the shortcut fails with a message window.
 
 ## Found while building the monthly pass
