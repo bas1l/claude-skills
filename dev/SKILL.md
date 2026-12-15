@@ -16,6 +16,7 @@ Each step is a command named `/dev:<step>`. Pick the row that matches the situat
 | `/dev:plan-overview` | List plans and ideas in tables | the user asks what plans exist |
 | `/dev:plan-implement` | Open the branch and implement the plan, one commit per phase | a plan is approved |
 | `/dev:plan-review` | Review the implementation against the plan | phases are done and not yet merged |
+| `/dev:arch-diff` | Draw the current architecture and a color-coded before/after delta of a plan | a plan has module contracts, or the implemented change should be checked against them |
 | `/dev:plan-commit` | Commit uncommitted work that belongs to a plan | files are left over after implementation |
 | `/dev:plan-pr` | Open a pull request for the feature branch | the branch is ready for peer review |
 | `/dev:plan-finish` | Complete the plan and merge, or sync after a hosted merge | the work is accepted |

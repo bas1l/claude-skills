@@ -1,12 +1,12 @@
 ---
 name: arch-diff
-description: "Visualize a codebase's architecture and show an explicit before/after of what a plan will change — a color-coded Mermaid delta (current vs planned) so architecture is graspable at implementation time."
+description: Draws the current architecture and a color-coded before/after delta of what a plan will change, as Mermaid. Use before implementing a plan, or after, to confirm the real change matches its contracts.
 argument-hint: "<plan-name | current> [--html]"
-disable-model-invocation: false
 effort: high
+allowed-tools: Read Write Edit Glob Grep Bash(git *) Bash(plan-resolve *) Bash(pyreverse *) Bash(mkdir *)
 ---
 
-# arch-diff — architecture before/after for an implementation
+# arch-diff: architecture before/after for an implementation
 
 Make architecture **visible and comparable** when implementing a change. Given a plan (or the current
 working change), this skill draws the **current** codebase (how modules interconnect) and the
@@ -50,7 +50,7 @@ If a plan-name is given but not found → list candidate plans and stop (same fa
    - `## Definitions` (load-bearing terms — carry them into diagram labels/notes so nothing is reinterpreted),
    - every phase's `**Files Modified:**` list.
    - If the plan has **no** Module Contracts table (older plan), fall back to inferring modules from Files Modified and note that the delta is file-derived, not contract-derived.
-2. **Detect the package root** (reuse `deploy-workflow` Step-2 probing): look for `src/<pkg>/`, then
+2. **Detect the package root:** look for `src/<pkg>/`, then
    `code/src/<pkg>/`, read the package name from `pyproject.toml`. Record `IMPORT_ROOT` (dir to point
    pyreverse at) and `PKG` (project label). Note config dir (`config/` or `configs/`) for the layer view.
 
@@ -149,7 +149,6 @@ Print:
 
 ## Reuse (do not reinvent)
 - `plan-resolve` (script of the `dev` plugin) — plan lookup + canonical field set.
-- `deploy-workflow/SKILL.md` Step 2 — package-root / layout auto-detection.
 - `/dev:plan-create`'s `### Architecture & Module Contracts` — the structured delta source.
 - The `dev` plugin's `references/conventions.md`, plus any layering guide the project's `CLAUDE.md` Dev workflow section names — layer ordering.
 - Templates: [templates/archdiff.md](templates/archdiff.md) · [templates/legend.md](templates/legend.md) · [templates/archdiff.html](templates/archdiff.html).

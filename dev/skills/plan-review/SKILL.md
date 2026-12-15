@@ -81,7 +81,7 @@ Phases reviewed, tasks (verified, uncertain, not found), file and caller issues,
 boundary and convention violations, criteria (covered, partial, not covered)
 ```
 
-Offer `/arch-diff <plan>` for a visual comparison of the module boundaries (optional).
+Offer `/dev:arch-diff <plan>` for a visual comparison of the module boundaries (optional).
 
 ## Output
 

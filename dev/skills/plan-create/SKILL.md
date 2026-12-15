@@ -62,7 +62,7 @@ Phases: <n>   Base branch: <branch>   Status: Approved
 Next: review it, then /dev:plan-implement <feature-name>
 ```
 
-Offer `/arch-diff <plan>` when the contracts table has rows (optional).
+Offer `/dev:arch-diff <plan>` when the contracts table has rows (optional).
 
 ## Stop conditions
 

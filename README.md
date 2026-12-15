@@ -84,7 +84,7 @@ Edit files in this repo, not the copies under `~/.claude`: the installer overwri
 | Stage | Steps |
 |---|---|
 | Idea | `/dev:interview`, `/dev:idea`, `/dev:critique` |
-| Plan to pull request | `/dev:plan-create`, `/dev:plan-overview`, `/dev:plan-implement`, `/dev:plan-review`, `/dev:plan-commit`, `/dev:plan-pr`, `/dev:plan-finish` |
+| Plan to pull request | `/dev:plan-create`, `/dev:plan-overview`, `/dev:arch-diff`, `/dev:plan-implement`, `/dev:plan-review`, `/dev:plan-commit`, `/dev:plan-pr`, `/dev:plan-finish` |
 | Branches | `/dev:wrap-up`, `/dev:publish-main` |
 
 The steps that commit, push or open pull requests (`/dev:plan-implement`, `/dev:plan-commit`, `/dev:plan-pr`, `/dev:plan-finish`, `/dev:wrap-up`, `/dev:publish-main`) run only when the user types them. The earlier unprefixed skill names are gone; there are no aliases. Project-specific rules (commit scopes, base branches, constraints) go in a short "Dev workflow" section of each project's `CLAUDE.md`. `dev/NOTICE.md` carries the licence notice for material adapted from a third-party skill; keep it.
