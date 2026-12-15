@@ -1,0 +1,5 @@
+# Made-up configuration of the toy pipeline in content.example.yaml.
+cleaning:
+  min_valid_reading: -100
+fit:
+  model: straight line

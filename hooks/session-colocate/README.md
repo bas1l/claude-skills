@@ -13,12 +13,45 @@ Claude Code splits a session's data across two trees:
 - `%TEMP%\claude\<project>\<session-id>\` (`scratchpad\`, `tasks\`, ...), which
   OS temp cleaners may delete.
 
+## Two scratchpad forms
+
+Claude Code changed where the scratchpad lives. The hook handles both.
+
+| Form | Scratchpad path | Other data (`tasks\`, `started\`, `images\`) |
+|---|---|---|
+| old | `%TEMP%\claude\<project-hash>\<session-id>\scratchpad\` | same session folder |
+| new | `%TEMP%\claude\s\<12 digits>\scratchpad\` | still `%TEMP%\claude\<project-hash>\<session-id>\` |
+
+In the new form the 12-digit folder is one per session id: all 52 logged
+sessions match the first 8 bytes of `sha256(session_id)` read as a big-endian
+integer, modulo 10^12. Resume and compact reuse it; fork and clear produce a new
+session id and so a new folder. The `<project-hash>` is not derivable from the
+hook input, so the hook finds the other data by searching `%TEMP%\claude\*\<session-id>`
+(one level, folder `s` excluded). That folder may not exist yet at a fresh
+startup; a later resume or compact co-locates it.
+
+Where things end up for one session, all under
+`~\.claude\projects\<project>\<session-id>\`:
+
+- old form: the whole `%TEMP%\claude\<project-hash>\<session-id>\` folder is moved
+  into `<session-id>\` (scratchpad at `<session-id>\scratchpad\`);
+- new form: `%TEMP%\claude\s\<12 digits>\` is moved into
+  `<session-id>\scratchpads\<12 digits>\` (scratchpad at
+  `<session-id>\scratchpads\<12 digits>\scratchpad\`), and the
+  `<project-hash>\<session-id>` folder, if present, into `<session-id>\` as in the old form.
+  A subfolder per scratchpad means a second scratchpad, or one left by an older
+  Claude Code version at `<session-id>\scratchpad\`, never collides.
+
+The two jobs are independent: if one fails (for example an open handle on a live
+session's `tasks\`), the other still runs and the hook exits 2.
+
 ## Design: move + junction
 
-- Temp session dir: parent of the hook input `scratchpad_dir`,
+- Temp session dir (old form): parent of the hook input `scratchpad_dir`,
   i.e. `%TEMP%\claude\<project>\<session-id>\`.
 - Target: `transcript_path` minus `.jsonl`,
   i.e. `~\.claude\projects\<project>\<session-id>\`.
+  (New form: see the previous section.)
 
 Paths come only from the hook input (`scratchpad_dir`, `transcript_path`,
 `session_id`), never from parsing the project-name string.
@@ -53,8 +86,9 @@ the notice to the user and the session continues). Nothing is ever overwritten.
 - the temp session dir is a junction/symlink to somewhere other than the target;
 - the target exists but is not a real directory;
 - an open handle blocks the initial rename (nothing changes);
-- inconsistent hook input (`scratchpad_dir` not ending in `scratchpad`, its
-  parent or the transcript not named after `session_id`);
+- inconsistent hook input (`scratchpad_dir` not ending in `scratchpad`, the
+  transcript not named after `session_id`, or a scratchpad folder that is
+  neither `<session-id>` nor `s\<12 digits>`);
 - a leftover `<sid>.colocate-staging` from an earlier mid-move failure (resolve
   by hand);
 - a mid-move failure reports what was moved and what is still in staging.
@@ -84,8 +118,10 @@ Stdlib only; Python >= 3.12.
 python $HOME\.claude\skills\hooks\session-colocate\tests\run_tests.py
 ```
 
-24 end-to-end cases (fresh, move, merge, resume/compact rerun, file and type
-collisions, junction elsewhere, open handle, missing `scratchpad_dir`, bad
+44 checks in 17 end-to-end cases (fresh, move, merge, resume/compact rerun, file
+and type collisions, junction elsewhere, open handle, missing `scratchpad_dir`,
+bad input; each repeated for the new `s\<12 digits>` form, plus new form with
+old-form data, a second scratchpad for one session id, and malformed new-form
 input). Fixtures are built under `%TEMP%\session-colocate-tests-*`, deleted when
 all pass and kept otherwise.
 

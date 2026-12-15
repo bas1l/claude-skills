@@ -169,6 +169,122 @@ p = dict(c["payload"], session_id="other-id")
 rc, err = run(p)
 check("bad input: exit 2", rc == 2, err)
 
+# ---- new scratchpad form: %TEMP%\claude\s\<12 digits>\scratchpad ----
+def setup_new(case, sid="sess-0001", digits="123456789012"):
+    root = os.path.join(BASE, case)
+    rm(root)
+    claude = os.path.join(root, "temp", "claude")
+    proj = os.path.join(root, "home", ".claude", "projects", "F--proj")
+    os.makedirs(os.path.join(claude, "s"))
+    os.makedirs(proj)
+    open(os.path.join(proj, sid + ".jsonl"), "w").close()
+    temp = os.path.join(claude, "s", digits)
+    return dict(sid=sid, digits=digits, claude=claude, temp=temp, base=os.path.join(proj, sid),
+                target=os.path.join(proj, sid, "scratchpads", digits),
+                legacy=os.path.join(claude, "abcdef0123456789", sid),
+                payload={"session_id": sid, "source": "startup", "hook_event_name": "SessionStart",
+                         "transcript_path": os.path.join(proj, sid + ".jsonl"),
+                         "scratchpad_dir": os.path.join(temp, "scratchpad")})
+
+
+# 10 new form, fresh (no temp dir yet)
+c = setup_new("new-fresh")
+rc, err = run(c["payload"])
+check("new fresh: exit 0", rc == 0, err)
+check("new fresh: junction s/<digits> -> <sid>/scratchpads/<digits>",
+      os.path.isjunction(c["temp"]) and os.path.samefile(c["temp"], c["target"]))
+write(os.path.join(c["temp"], "scratchpad", "x.txt"), "via-junction")
+check("new fresh: write-through", read(os.path.join(c["target"], "scratchpad", "x.txt")) == "via-junction")
+
+# 11 new form, existing scratchpad moved; resume/compact reuse the same folder (no-op)
+c = setup_new("new-move")
+write(os.path.join(c["temp"], "scratchpad", "a.txt"), "A")
+write(os.path.join(c["temp"], "scratchpad", "sub", "b.txt"), "B")
+rc, err = run(c["payload"])
+check("new move: exit 0", rc == 0, err)
+check("new move: files in target", read(os.path.join(c["target"], "scratchpad", "sub", "b.txt")) == "B"
+      and read(os.path.join(c["target"], "scratchpad", "a.txt")) == "A")
+check("new move: junction, no staging", os.path.isjunction(c["temp"])
+      and not os.path.lexists(c["temp"] + ".colocate-staging"))
+rc, err = run(dict(c["payload"], source="resume"))
+check("new resume: exit 0 noop", rc == 0 and os.path.isjunction(c["temp"]), err)
+rc, err = run(dict(c["payload"], source="compact"))
+check("new compact: exit 0 noop", rc == 0, err)
+
+# 12 new form + old-form data (tasks, started, images) in the unknown project-hash folder
+c = setup_new("new-legacy")
+write(os.path.join(c["temp"], "scratchpad", "a.txt"), "A")
+write(os.path.join(c["legacy"], "tasks", "t1.output"), "T")
+write(os.path.join(c["legacy"], "started", "s1"), "S")
+# a different session's folder under another hash must be left alone
+write(os.path.join(c["claude"], "abcdef0123456789", "other-sess", "tasks", "o.output"), "O")
+rc, err = run(c["payload"])
+check("new+legacy: exit 0", rc == 0, err)
+check("new+legacy: one conversation folder holds scratchpad, tasks, started",
+      read(os.path.join(c["target"], "scratchpad", "a.txt")) == "A"
+      and read(os.path.join(c["base"], "tasks", "t1.output")) == "T"
+      and read(os.path.join(c["base"], "started", "s1")) == "S")
+check("new+legacy: legacy path is a junction to <sid>",
+      os.path.isjunction(c["legacy"]) and os.path.samefile(c["legacy"], c["base"]))
+check("new+legacy: other session untouched",
+      read(os.path.join(c["claude"], "abcdef0123456789", "other-sess", "tasks", "o.output")) == "O")
+rc, err = run(dict(c["payload"], source="resume"))
+check("new+legacy: rerun exit 0 noop", rc == 0, err)
+
+# 13 second scratchpad for the same session id (other digits) and an old-form scratchpad: no overwrite
+c = setup_new("new-second")
+write(os.path.join(c["base"], "scratchpad", "old-form.txt"), "OLD")
+write(os.path.join(c["temp"], "scratchpad", "a.txt"), "A")
+rc, err = run(c["payload"])
+c2 = dict(c, digits="999999999999")
+c2["temp"] = os.path.join(c["claude"], "s", "999999999999")
+write(os.path.join(c2["temp"], "scratchpad", "b.txt"), "B")
+p2 = dict(c["payload"], scratchpad_dir=os.path.join(c2["temp"], "scratchpad"))
+rc2, err2 = run(p2)
+check("new second: both exit 0", rc == 0 and rc2 == 0, err + err2)
+check("new second: both scratchpads kept, old-form scratchpad untouched",
+      read(os.path.join(c["base"], "scratchpads", "123456789012", "scratchpad", "a.txt")) == "A"
+      and read(os.path.join(c["base"], "scratchpads", "999999999999", "scratchpad", "b.txt")) == "B"
+      and read(os.path.join(c["base"], "scratchpad", "old-form.txt")) == "OLD")
+
+# 14 new form collision: file already in target -> fail, nothing moved
+c = setup_new("new-collision")
+write(os.path.join(c["target"], "scratchpad", "a.txt"), "TARGET")
+write(os.path.join(c["temp"], "scratchpad", "a.txt"), "TEMP")
+rc, err = run(c["payload"])
+check("new collision: exit 2, intact", rc == 2 and read(os.path.join(c["temp"], "scratchpad", "a.txt")) == "TEMP"
+      and read(os.path.join(c["target"], "scratchpad", "a.txt")) == "TARGET"
+      and not os.path.isjunction(c["temp"]), err)
+
+# 15 new form, open handle on scratchpad: exit 2, nothing moved; legacy job still done
+c = setup_new("new-openhandle")
+write(os.path.join(c["temp"], "scratchpad", "a.txt"), "A")
+write(os.path.join(c["legacy"], "tasks", "t1.output"), "T")
+holder = subprocess.Popen([PY, "-c", "import time; time.sleep(30)"], cwd=os.path.join(c["temp"], "scratchpad"))
+try:
+    rc, err = run(c["payload"])
+finally:
+    holder.kill(); holder.wait()
+check("new open handle: exit 2, scratchpad not moved", rc == 2 and not os.path.isjunction(c["temp"])
+      and read(os.path.join(c["temp"], "scratchpad", "a.txt")) == "A", err)
+check("new open handle: legacy job still ran", read(os.path.join(c["base"], "tasks", "t1.output")) == "T")
+
+# 16 new form, s\<digits> is a junction elsewhere -> fail
+c = setup_new("new-elsewhere")
+other = os.path.join(BASE, "new-elsewhere", "other-target")
+os.makedirs(other)
+_winapi.CreateJunction(other, c["temp"])
+rc, err = run(c["payload"])
+check("new elsewhere: exit 2, untouched", rc == 2 and os.path.samefile(c["temp"], other), err)
+
+# 17 bad new-form input: digits wrong length, or parent not 's'
+c = setup_new("new-bad")
+bad1 = dict(c["payload"], scratchpad_dir=os.path.join(c["claude"], "s", "12345", "scratchpad"))
+bad2 = dict(c["payload"], scratchpad_dir=os.path.join(c["claude"], "x", "123456789012", "scratchpad"))
+r1, r2 = run(bad1), run(bad2)
+check("new bad input: exit 2 twice", r1[0] == 2 and r2[0] == 2, r1[1] + r2[1])
+
+
 for name, ok, detail in results:
     print(("PASS " if ok else "FAIL ") + name + (("  | " + detail[:300]) if (detail and not ok) or name.endswith("exit 2") else ""))
 passed = sum(ok for _, ok, _ in results)

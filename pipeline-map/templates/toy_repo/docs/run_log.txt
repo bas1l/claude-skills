@@ -1,0 +1,2 @@
+2026-01-03 newest entry on top: fan test at step 3 passed
+2026-01-02 valve acknowledged in 1.4 s

@@ -11,6 +11,22 @@ This hook moves the temp session dir's contents into that sibling folder and
 replaces the temp session dir with a directory junction pointing there, so
 everything the session writes to temp lands next to its transcript.
 
+Newer Claude Code versions put the scratchpad in a different form:
+    %TEMP%\\claude\\s\\<12 digits>\\scratchpad\\
+The 12-digit folder is one per session id (observed: 52 of 52 logged sessions
+match the first 8 bytes of sha256(session_id) as a big-endian integer, modulo
+10**12; resume and compact reuse it, fork and clear get a new one). For that
+form the 12-digit folder is moved into
+    ~\\.claude\\projects\\<project>\\<session-id>\\scratchpads\\<12 digits>\\
+and replaced by a junction, so a second scratchpad of the same session id (or one
+left by an older Claude Code version at <session-id>\\scratchpad) never collides.
+Other per-session data (tasks\\, started\\, images\\) still uses the old form
+    %TEMP%\\claude\\<project-hash>\\<session-id>\\
+whose <project-hash> cannot be derived from the hook input, so in the new form the
+hook looks for it with a one-level search %TEMP%\\claude\\*\\<session-id> (the
+folder s\\ excluded) and, if found, co-locates it into <session-id>\\ as before.
+It does not exist yet at a fresh startup; a later resume or compact picks it up.
+
 Paths come only from the hook input (scratchpad_dir, transcript_path,
 session_id); nothing is derived from the project-name string.
 
@@ -32,8 +48,10 @@ never leaves the session without its data at the expected path):
 """
 import _winapi
 import datetime
+import glob
 import json
 import os
+import re
 import sys
 import traceback
 
@@ -72,6 +90,7 @@ def is_real_dir(p):
 
 
 def resolve_paths(data):
+    """Return a list of (label, temp_dir, target) jobs for one hook input."""
     for key in ("session_id", "transcript_path"):
         if not data.get(key):
             raise ColocateError(f"hook input missing required field '{key}'")
@@ -82,17 +101,36 @@ def resolve_paths(data):
     if os.path.basename(scratch).lower() != "scratchpad":
         raise ColocateError(f"scratchpad_dir does not end in 'scratchpad': {scratch}")
     temp_dir = os.path.dirname(scratch)
-    if os.path.basename(temp_dir) != sid:
-        raise ColocateError(f"parent of scratchpad_dir is not named after session_id {sid}: {temp_dir}")
 
     if not transcript.lower().endswith(".jsonl"):
         raise ColocateError(f"transcript_path does not end in .jsonl: {transcript}")
     target = transcript[: -len(".jsonl")]
     if os.path.basename(target) != sid:
         raise ColocateError(f"transcript_path is not named after session_id {sid}: {transcript}")
-    if norm(temp_dir) == norm(target):
-        raise ColocateError(f"temp session dir and target are the same path: {target}")
-    return temp_dir, target
+
+    jobs = []
+    sdir = os.path.dirname(temp_dir)
+    if (re.fullmatch(r"\d{12}", os.path.basename(temp_dir))
+            and os.path.basename(sdir).lower() == "s"):
+        # New form: %TEMP%\claude\s\<12 digits>\scratchpad
+        digits = os.path.basename(temp_dir)
+        jobs.append(("scratchpad", temp_dir, os.path.join(target, "scratchpads", digits)))
+        claude_root = os.path.dirname(sdir)
+        # Other per-session data stays in the old form under an unknowable project hash.
+        for cand in sorted(glob.glob(os.path.join(glob.escape(claude_root), "*", glob.escape(sid)))):
+            if os.path.basename(os.path.dirname(cand)).lower() == "s":
+                continue
+            if os.path.lexists(cand):
+                jobs.append(("legacy-dir", cand, target))
+    else:
+        if os.path.basename(temp_dir) != sid:
+            raise ColocateError(f"parent of scratchpad_dir is not named after session_id {sid}: {temp_dir}")
+        jobs.append(("session-dir", temp_dir, target))
+
+    for _, t, tg in jobs:
+        if norm(t) == norm(tg):
+            raise ColocateError(f"temp session dir and target are the same path: {tg}")
+    return jobs
 
 
 def find_collisions(src, dst, out):
@@ -210,10 +248,22 @@ def main():
             # Bedrock/Vertex/Foundry, enableArtifact=false, temp unavailable).
             log(sid, source, "skip-no-scratchpad_dir", "ok")
             return 0
-        temp_dir, target = resolve_paths(data)
-        action = colocate(temp_dir, target)
-        log(sid, source, action, f"ok temp={temp_dir} target={target}")
-        return 0
+        jobs = resolve_paths(data)
+        errors = []
+        for label, temp_dir, target in jobs:
+            # Each job is independent: one failing (e.g. an open handle on a
+            # live session's tasks folder) must not stop the others.
+            try:
+                action = colocate(temp_dir, target)
+                log(sid, source, f"{label}:{action}", f"ok temp={temp_dir} target={target}")
+            except Exception as exc:
+                errors.append(exc)
+                msg = f"session-colocate FAILED [{label}] ({type(exc).__name__}): {exc}"
+                sys.stderr.write(msg + "\n")
+                if not isinstance(exc, ColocateError):
+                    sys.stderr.write(traceback.format_exc())
+                log(sid, source, "error", msg.replace("\n", " | "))
+        return EXIT_ERROR if errors else 0
     except Exception as exc:
         msg = f"session-colocate FAILED ({type(exc).__name__}): {exc}"
         sys.stderr.write(msg + "\n")

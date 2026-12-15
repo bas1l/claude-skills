@@ -1,0 +1,188 @@
+# content.example.yaml: schema example for result-report. EVERYTHING HERE IS MADE UP (a toy 3-step pipeline on a
+# seeded random generator). VISUAL-FIRST: every premise, the question, the pipeline, every stage, result and conjecture has a
+# `visual` (an id under `visuals:`) and a `caption` of at most 200 characters; the long text (`text`, `purpose`, example) is detail. Copy it into a project, replace every field, and point project_root, sources and loaders
+# at the project's real code. Run:  python scripts/rr_content.py content.example.yaml
+meta:
+  title: Toy report - does a straight line describe the made-up readings?
+  date: 2026-11-23
+  languages: [en]            # a second language needs {en: ..., fr: ...} mappings on every text field
+  project_root: .            # premise sources and result source files resolve from here (relative to this file, or an absolute path, e.g. another drive)
+  banned_terms: []           # regexes for wording this project forbids; checked on prose fields only (not paths, sources, this list)
+premises:
+  definitions:
+    - id: D1
+      term: reading
+      caption: one reading is one pair (x, y); the picture marks one such pair among all readings.
+      visual: V_reading
+      text: one pair (x, y) from the made-up sensor; y is the sensor output at input x.
+      date: 2026-11-23
+      source: {kind: file, path: toy_loaders.py, contains: "def load_raw"}
+    - id: D2
+      term: dropout
+      caption: a dropout is a reading the sensor failed to make; it is written as y = -999, far below the real readings.
+      visual: V_dropout
+      text: a reading whose y equals -999, the made-up value the sensor writes when it fails.
+      date: 2026-11-23
+      source: {kind: file, path: toy_loaders.py, contains: "SENTINEL = -999.0"}
+  fixed_decisions:
+    - id: F1
+      caption: readings below the dashed threshold line (y = -100) are removed before any fit.
+      visual: V_rule
+      text: readings with y below -100 are removed before any fit.
+      date: 2026-11-23
+      source: {kind: config, path: toy_config.yaml, key: cleaning.min_valid_reading, expect: -100}
+  derived:
+    - id: P1
+      caption: the fitted slope is the rise over the run of the line; least squares gives it as cov(x, y) / var(x).
+      visual: V_slope
+      text: the least-squares slope of y on x equals cov(x, y) / var(x).
+      status: proven
+      basis: standard algebra of ordinary least squares
+      date: 2026-11-23
+      source: {kind: file, path: toy_loaders.py, contains: "def fit_line"}
+    - id: P2
+      caption: with twice as many dropouts the same rule still removes them all; only the count of readings changes.
+      visual: V_double
+      text: the fit stays reliable if the dropout rate doubles.
+      status: plausible
+      basis: dropouts are removed before the fit, so only the count of readings changes; not tested
+      date: 2026-11-23
+      source: {kind: config, path: toy_config.yaml, key: fit.model, expect: straight line}
+question:
+  caption: after removing dropouts, how closely does one straight line follow the readings, and what slope does it have?
+  visual: V_question
+  text: After removing dropouts, how closely does one straight line follow the readings, and what slope does it have?
+pipeline:
+  caption: three steps - check the readings, fit a line, summarise it; the dashed ring marks the dropout check.
+  # no `visual` here: the `pipeline_map:` below is the picture (a project without a map names a visual)
+stages:
+  - id: raw
+    title: Raw readings
+    caption: the readings as delivered; the crosses are the dropouts that the next step removes.
+    visual: V_raw
+    purpose: the sensor table as delivered, dropouts included; the starting point of the pipeline.
+    origin: made up by a seeded generator (toy_loaders.load_raw)
+    real: false
+    loader: {file: toy_loaders.py, function: load_raw}
+  - id: cleaned
+    title: Cleaned readings
+    caption: the readings left after the dropout check, so the fit is not pulled toward -999.
+    visual: V_cleaned
+    purpose: the readings left after the dropout check, so the fit is not pulled toward -999.
+    origin: made up (same generator, dropouts removed)
+    real: false
+    inputs: [raw]
+    drops: dropouts, y below -100
+    loader: {file: toy_loaders.py, function: load_cleaned}
+  - id: fit
+    title: Fitted line and residuals
+    caption: the gaps between each reading and the line cluster around zero.
+    visual: V_fit
+    purpose: for each cleaned reading, the value the line predicts and the gap to the reading.
+    origin: made up (least-squares fit of the cleaned readings)
+    real: false
+    inputs: [cleaned]
+    loader: {file: toy_loaders.py, function: load_fit}
+  - id: outcome
+    title: Outcome numbers
+    caption: slope, intercept and typical gap (rmse) of the fitted line.
+    visual: V_outcome
+    purpose: slope, intercept and typical gap (rmse) of the fitted line.
+    origin: made up (summary of the fit)
+    real: false
+    inputs: [fit]
+    final: true
+    loader: {file: toy_loaders.py, function: load_outcome}
+pipeline_map:                # the pipeline unit's visual: a drill-down map built with the pipeline-map skill (core/uml.md)
+  file: toy_pipeline.json    # schema-2 pipeline.json, relative to this file (toy_map_src/ here, made up)
+  # repo: .                  # folder the map's cited sources are relative to (default: meta.project_root)
+  # level: pipeline          # video and slides draw this level as a figure (default: the root)
+  highlight: [chk_drop]      # the step the report is about: dashed ring on every level that holds it
+results:
+  - id: R1
+    claim: about one reading in 17 is a dropout and is removed before the fit.
+    status: measured
+    visual: V_counts
+    example:
+      text: "{{n('raw') - n('cleaned') ## d}} of {{n('raw') ## d}} readings have y = -999; {{n('cleaned') ## d}} remain."
+      real: false
+    source_file: toy_loaders.py
+  - id: R2
+    claim: the fitted slope is close to 2 and the typical gap to the line is about 1.
+    status: measured
+    visual: V_slope_result
+    example:
+      text: "slope {{col('outcome','value')[0] ## .2f}}, intercept {{col('outcome','value')[1] ## .2f}}, rmse {{col('outcome','value')[2] ## .2f}} (made up: the generator used slope 2, intercept 1, noise sd 1.2)."
+      real: false
+    source_file: toy_loaders.py
+conjectures:
+  - id: C1
+    text: a curved fit would not lower the typical gap noticeably.
+    why_unproven: only the straight-line fit was run; no curved model was compared.
+    visual: V_curved
+visuals:
+  V_reading:
+    alt: scatter of made-up readings with one pair (x, y) circled and labelled
+    real: false
+    origin: made up (toy generator, toy_loaders.fig_reading)
+    loader: {file: toy_loaders.py, function: fig_reading}
+  V_dropout:
+    alt: scatter of the raw readings; the dropouts at y = -999 are marked with crosses
+    real: false
+    origin: made up (toy generator, toy_loaders.fig_dropout)
+    loader: {file: toy_loaders.py, function: fig_dropout, args: {mode: raw}}
+  V_rule:
+    alt: the same scatter with the dashed threshold line at y = -100; crosses lie below it
+    real: false
+    origin: made up (toy generator)
+    loader: {file: toy_loaders.py, function: fig_dropout, args: {mode: rule}}
+  V_slope:
+    alt: cleaned readings with the fitted line and a slope triangle (rise over run)
+    real: false
+    origin: made up (toy generator, least-squares fit)
+    loader: {file: toy_loaders.py, function: fig_slope}
+  V_double:
+    alt: the scatter with twice as many dropouts, all below the threshold line
+    real: false
+    origin: made up (toy generator with the dropout rate doubled; a what-if, not a measurement)
+    loader: {file: toy_loaders.py, function: fig_dropout, args: {mode: double}}
+  V_question:
+    alt: three boxes joined by arrows - readings, remove dropouts, one line with a slope
+    real: false
+    origin: made up (schematic)
+    loader: {file: toy_loaders.py, function: fig_question}
+  V_raw:
+    alt: scatter of all raw readings drawn from the stage data
+    real: false
+    origin: made up (stage raw)
+    chart: {type: scatter, stage: raw, x: x, y: y, x_label: x (made-up input), y_label: y (made-up output)}
+  V_cleaned:
+    alt: scatter of the cleaned readings drawn from the stage data
+    real: false
+    origin: made up (stage cleaned)
+    chart: {type: scatter, stage: cleaned, x: x, y: y, x_label: x (made-up input), y_label: y (made-up output)}
+  V_fit:
+    alt: histogram of the residuals, centred near zero
+    real: false
+    origin: made up (stage fit)
+    chart: {type: hist, stage: fit, x: residual, x_label: residual (made up)}
+  V_outcome:
+    alt: bars of the three outcome numbers
+    real: false
+    origin: made up (stage outcome)
+    chart: {type: bar, stage: outcome, x: metric, y: value, x_label: outcome number, y_label: value (made up)}
+  V_counts:
+    alt: paired bars, readings as delivered and after the dropout check
+    real: false
+    origin: made up (stages raw and cleaned)
+    loader: {file: toy_loaders.py, function: fig_dropout_counts}
+  V_slope_result:
+    alt: cleaned readings with the fitted line and the slope triangle
+    real: false
+    origin: made up (stage fit)
+    loader: {file: toy_loaders.py, function: fig_slope}
+  V_curved:
+    alt: the fitted line and a made-up curve drawn for comparison, not fitted
+    real: false
+    origin: made up (sketch of the untested alternative)
+    loader: {file: toy_loaders.py, function: fig_slope, args: {curved: true}}

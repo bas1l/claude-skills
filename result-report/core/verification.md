@@ -1,0 +1,21 @@
+# Verification before handover
+
+Nothing is opened or viewed. Every check is computed. Run the ones for the requested outputs; a failure goes back to the builder, never to the user.
+
+| Output | Check | Command / what it proves |
+|---|---|---|
+| all | content + premises + loaders + tokens | `python scripts/rr_content.py content.yaml` |
+| all | visual coverage and text budgets | `rr_content.py` fails on a unit without a visual and on a caption over 200 characters; every builder prints `visual coverage: n/N` (must be 100 %). Figures from project functions are checked for overlapping text, text outside the figure, width under 900 px, banned wording |
+| page | build-time geometry | `build_page.py` / `uml_build.py` (every pipeline-map level goes through it) fail on box overlap, edge through a box, diagonal edge, text wider than its box, label overlap, too many panel lines |
+| page | HTML structure and content | `python scripts/html_check.py page.html --text-out cold_read.txt [--banned REGEX...]`: balanced tags, unique ids, links resolve, no external resource, required sections, each result has example + source + status, derived marked, conjectures labelled, embedded data consistent; **every unit and every section has a figure, every caption at most 200 characters, visual coverage 100 %, every image has alt text** |
+| page | live DOM in hidden Brave | `python scripts/render_check.py page.html --work <scratch>`: script errors, clipped/overlapping SVG labels, sideways scroll, every legacy diagram box clicked (panel opens, nothing overflows), the embedded pipeline map driven through every level and every leaf (clipped or overlapping labels inside it fail), every stage opened. every image loaded and shown at least 280 px wide. `--test clicks.js` for page-specific clicks. Always add `--screenshots <scratch folder>`: one `fig_*.png` per figure (figure + caption); the fresh cold-read subagent reads these PNGs together with the text dump (the only images any agent may read; allowed by the hidden-Brave exception) |
+| timeline | build, live DOM, cold read | `build_timeline.py` checks the data; `render_check.py ... --test assets/timeline_clicks.js --screenshots <folder>` checks the rows, filters and layout in hidden Brave; the cold read uses the `--text-out` dump. `html_check.py` is not used (`interactive/timeline.md`) |
+| page | cold read | launch a fresh subagent given only `cold_read.txt`; ask it to list any term, number or reference it cannot understand, any claim past the evidence, any contradiction, whether it can state the question and each result, and **for every section whether it could be understood from its figure alone (yes / partly / no, and what is missing in the figure)**. Fix everything it lists (redraw the figure; do not lengthen the caption) and rebuild |
+| video | visuals and layout | `video_build.py` fails on a text-only frame (only the title may have none), on more than 300 characters of on-screen text per frame, on a figure covering under 30 % of the frame, and flags text/text and text/figure overlap and anything within 20 px of the edge, before any audio; any flag exits non-zero (`--check-only` runs only this); prints the visual coverage |
+| video | audio/subtitles | script asserts: concatenated audio length equals clips + pauses (0.5 s), video length equals audio, SRT re-read: monotonic cues inside the audio, at most 2 lines x 42 characters |
+| slides | outline | `slides_outline.py` fails on a slide without an image (title excepted), a body over 40 words, a bullet over 120 characters, duplicate titles; prints the visual coverage. After the deck is built: text extraction and picture count equal the outline's |
+| explorer | headless self-test | `python scripts/explorer.py content.yaml --check` loads every stage, draws every view and renders the visual of every stage and result |
+
+The render check needs `websocket-client`; if it is missing the script raises with the install command. If Brave is missing it raises; there is no other browser to fall back to. Report a check you could not run as not run, never as passed.
+
+Subagent prompts for any build or check that touches a page, image or video must carry the hard rules from `SKILL.md` verbatim.

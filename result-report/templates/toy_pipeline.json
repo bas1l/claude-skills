@@ -1,0 +1,598 @@
+{
+ "meta": {
+  "title": "Toy readings pipeline",
+  "subtitle": "Check the readings, fit a line, summarise it: a made-up example for result-report.",
+  "generated": "2026-11-23",
+  "repo": "toy",
+  "status": [
+   "Approved: the dropout check removes every sentinel reading.",
+   "Open issue: the summary reports no confidence interval."
+  ],
+  "badges": {
+   "approved": "Works as described and was run end to end.",
+   "candidate": "One of several options; no pick has been made.",
+   "in_progress": "Being built or changed now.",
+   "open_issue": "A known problem is recorded for this step.",
+   "none": "No status to report."
+  },
+  "checks": {
+   "claude": "An agent judges this step by reading its output.",
+   "script": "A script runs alone and says pass or fail.",
+   "mixed": "A script runs first, then an agent judges what it cannot.",
+   "none": "Nobody checks this step."
+  },
+  "sources": [
+   "toy_loaders.py",
+   "toy_config.yaml"
+  ],
+  "schema": 2
+ },
+ "root": "pipeline",
+ "nodes": {
+  "pipeline": {
+   "id": "pipeline",
+   "title": "Toy readings",
+   "oneLine": "Raw readings in, slope and error out",
+   "kind": "action",
+   "badge": "none",
+   "badgeNote": "",
+   "check": "mixed",
+   "checkNote": "Rolled up from the steps below: 0 Claude, 1 script plus Claude, 1 script.",
+   "checkUnsure": false,
+   "children": [
+    "s_check",
+    "s_fit",
+    "s_sum"
+   ],
+   "levelSummary": "Failed readings are removed, a straight line is fitted to the rest, and the line and its error are written as one table.",
+   "grid": {
+    "s_check": {
+     "col": 0,
+     "row": 0
+    },
+    "s_fit": {
+     "col": 1,
+     "row": 0
+    },
+    "s_sum": {
+     "col": 2,
+     "row": 0
+    }
+   },
+   "edges": [
+    {
+     "from": "s_check",
+     "to": "s_fit",
+     "label": "clean table",
+     "guard": "",
+     "feedback": false
+    },
+    {
+     "from": "s_fit",
+     "to": "s_sum",
+     "label": "line, residuals",
+     "guard": "",
+     "feedback": false
+    }
+   ],
+   "links": []
+  },
+  "s_check": {
+   "id": "s_check",
+   "title": "Check readings",
+   "oneLine": "Remove the failed readings",
+   "kind": "action",
+   "badge": "approved",
+   "badgeNote": "Every sentinel reading was removed in the last run.",
+   "check": "script",
+   "checkNote": "",
+   "checkUnsure": false,
+   "children": [
+    "chk_load",
+    "chk_drop",
+    "chk_clean",
+    "chk_end"
+   ],
+   "levelSummary": "The table is loaded, every reading is tested against the threshold, and the kept readings move on.",
+   "grid": {
+    "chk_load": {
+     "col": 0,
+     "row": 0
+    },
+    "chk_drop": {
+     "col": 1,
+     "row": 0
+    },
+    "chk_clean": {
+     "col": 2,
+     "row": 0
+    },
+    "chk_end": {
+     "col": 3,
+     "row": 0
+    }
+   },
+   "edges": [
+    {
+     "from": "chk_load",
+     "to": "chk_drop",
+     "label": "raw table",
+     "guard": "",
+     "feedback": false
+    },
+    {
+     "from": "chk_drop",
+     "to": "chk_clean",
+     "label": "kept rows",
+     "guard": "",
+     "feedback": false
+    },
+    {
+     "from": "chk_clean",
+     "to": "chk_end",
+     "label": "",
+     "guard": "",
+     "feedback": false
+    }
+   ],
+   "links": []
+  },
+  "s_fit": {
+   "id": "s_fit",
+   "title": "Fit a line",
+   "oneLine": "Least-squares line and residuals",
+   "kind": "action",
+   "badge": "none",
+   "badgeNote": "",
+   "check": "mixed",
+   "checkNote": "Rolled up from the steps below: 0 Claude, 1 script plus Claude, 1 script.",
+   "checkUnsure": false,
+   "children": [
+    "fit_line",
+    "fit_resid"
+   ],
+   "levelSummary": "One line is fitted, then each reading's distance from it is computed.",
+   "grid": {
+    "fit_line": {
+     "col": 0,
+     "row": 0
+    },
+    "fit_resid": {
+     "col": 1,
+     "row": 0
+    }
+   },
+   "edges": [
+    {
+     "from": "fit_line",
+     "to": "fit_resid",
+     "label": "slope, intercept",
+     "guard": "",
+     "feedback": false
+    }
+   ],
+   "links": []
+  },
+  "s_sum": {
+   "id": "s_sum",
+   "title": "Summarise",
+   "oneLine": "Slope, intercept and error in one table",
+   "kind": "action",
+   "badge": "open_issue",
+   "badgeNote": "No confidence interval is reported.",
+   "check": "none",
+   "checkNote": "",
+   "checkUnsure": false,
+   "children": [
+    "sum_stats",
+    "sum_table"
+   ],
+   "levelSummary": "The residuals become one error value, which is written with the line.",
+   "grid": {
+    "sum_stats": {
+     "col": 0,
+     "row": 0
+    },
+    "sum_table": {
+     "col": 1,
+     "row": 0
+    }
+   },
+   "edges": [
+    {
+     "from": "sum_stats",
+     "to": "sum_table",
+     "label": "error",
+     "guard": "",
+     "feedback": false
+    }
+   ],
+   "links": [
+    {
+     "target": "fit_line",
+     "reason": "the slope comes from this step"
+    }
+   ]
+  },
+  "chk_load": {
+   "id": "chk_load",
+   "title": "Load readings",
+   "oneLine": "Seeded made-up table of x and y",
+   "kind": "action",
+   "badge": "none",
+   "badgeNote": "",
+   "check": "script",
+   "checkNote": "A unit test compares the first rows with fixed values.",
+   "checkUnsure": false,
+   "children": [],
+   "levelSummary": null,
+   "grid": {},
+   "edges": [],
+   "links": [],
+   "details": {
+    "purpose": "Draws a made-up table of readings from a seeded random generator. Every 17th reading is replaced by the sentinel value that stands for a sensor dropout.",
+    "inputs": [],
+    "outputs": [
+     {
+      "name": "Raw table",
+      "location": "memory, columns x and y"
+     }
+    ],
+    "scripts": [
+     {
+      "path": "toy_loaders.py:9",
+      "note": "load_raw builds the table"
+     }
+    ],
+    "config": [],
+    "numbers": [
+     {
+      "label": "Dropout spacing",
+      "value": "17",
+      "src": "toy_loaders.py:13"
+     },
+     {
+      "label": "Sentinel value",
+      "value": "-999",
+      "src": "toy_loaders.py:6"
+     }
+    ],
+    "issues": [],
+    "sources": [
+     "toy_loaders.py:6",
+     "toy_loaders.py:9-15"
+    ],
+    "verified": true,
+    "missing": ""
+   }
+  },
+  "chk_drop": {
+   "id": "chk_drop",
+   "title": "Drop dropouts",
+   "oneLine": "Keep readings above the threshold",
+   "kind": "action",
+   "badge": "approved",
+   "badgeNote": "The threshold removed every sentinel in the last run.",
+   "check": "script",
+   "checkNote": "A unit test feeds a sentinel and expects it removed.",
+   "checkUnsure": false,
+   "children": [],
+   "levelSummary": null,
+   "grid": {},
+   "edges": [],
+   "links": [],
+   "details": {
+    "purpose": "Tests, for every reading, whether it lies above the dropout threshold. Readings at or below the threshold are removed before any fit.",
+    "inputs": [
+     {
+      "name": "Raw table",
+      "location": "memory"
+     }
+    ],
+    "outputs": [
+     {
+      "name": "Kept readings",
+      "location": "memory"
+     }
+    ],
+    "scripts": [
+     {
+      "path": "toy_loaders.py:18",
+      "note": "load_cleaned keeps readings above the threshold"
+     }
+    ],
+    "config": [
+     {
+      "file": "toy_config.yaml",
+      "keys": [
+       "cleaning.min_valid_reading"
+      ]
+     }
+    ],
+    "numbers": [
+     {
+      "label": "Threshold",
+      "value": "-100",
+      "src": "toy_loaders.py:20"
+     }
+    ],
+    "issues": [],
+    "sources": [
+     "toy_loaders.py:18-23",
+     "toy_config.yaml:3"
+    ],
+    "verified": true,
+    "missing": ""
+   }
+  },
+  "chk_clean": {
+   "id": "chk_clean",
+   "title": "Clean table",
+   "oneLine": "Readings without dropouts",
+   "kind": "object",
+   "badge": "none",
+   "badgeNote": "",
+   "check": "none",
+   "checkNote": "",
+   "checkUnsure": false,
+   "children": [],
+   "levelSummary": null,
+   "grid": {},
+   "edges": [],
+   "links": [],
+   "type": "Table",
+   "details": {
+    "purpose": "The table of readings that passed the check. It is passed in memory to the fit and never written to a file.",
+    "inputs": [
+     {
+      "name": "Kept readings",
+      "location": "memory"
+     }
+    ],
+    "outputs": [
+     {
+      "name": "Clean table",
+      "location": "memory, passed to the fit"
+     }
+    ],
+    "scripts": [
+     {
+      "path": "toy_loaders.py:23",
+      "note": "load_cleaned returns x and y of the kept rows"
+     }
+    ],
+    "config": [],
+    "numbers": [],
+    "issues": [],
+    "sources": [
+     "toy_loaders.py:23"
+    ],
+    "verified": true,
+    "missing": ""
+   }
+  },
+  "chk_end": {
+   "id": "chk_end",
+   "title": "Stop",
+   "oneLine": "",
+   "kind": "final",
+   "badge": "none",
+   "badgeNote": "",
+   "check": "none",
+   "checkNote": "",
+   "checkUnsure": false,
+   "children": [],
+   "levelSummary": null,
+   "grid": {},
+   "edges": [],
+   "links": []
+  },
+  "fit_line": {
+   "id": "fit_line",
+   "title": "Fit line",
+   "oneLine": "Slope and intercept by least squares",
+   "kind": "action",
+   "badge": "none",
+   "badgeNote": "",
+   "check": "mixed",
+   "checkNote": "A script compares with a library fit; an agent reads the residual plot.",
+   "checkUnsure": false,
+   "children": [],
+   "levelSummary": null,
+   "grid": {},
+   "edges": [],
+   "links": [],
+   "details": {
+    "purpose": "Fits one straight line to the clean table. The slope is the covariance of x and y divided by the variance of x.",
+    "inputs": [
+     {
+      "name": "Clean table",
+      "location": "memory"
+     }
+    ],
+    "outputs": [
+     {
+      "name": "Slope and intercept",
+      "location": "memory"
+     }
+    ],
+    "scripts": [
+     {
+      "path": "toy_loaders.py:26",
+      "note": "fit_line computes the slope and the intercept"
+     }
+    ],
+    "config": [
+     {
+      "file": "toy_config.yaml",
+      "keys": [
+       "fit.model"
+      ]
+     }
+    ],
+    "numbers": [],
+    "issues": [],
+    "sources": [
+     "toy_loaders.py:26-30",
+     "toy_config.yaml:5"
+    ],
+    "verified": true,
+    "missing": ""
+   }
+  },
+  "fit_resid": {
+   "id": "fit_resid",
+   "title": "Residuals",
+   "oneLine": "Observed minus fitted, per reading",
+   "kind": "action",
+   "badge": "none",
+   "badgeNote": "",
+   "check": "script",
+   "checkNote": "A unit test checks that the residuals sum to about zero.",
+   "checkUnsure": false,
+   "children": [],
+   "levelSummary": null,
+   "grid": {},
+   "edges": [],
+   "links": [],
+   "details": {
+    "purpose": "Computes the fitted value of every kept reading and its residual. The residuals are the input of the error summary.",
+    "inputs": [
+     {
+      "name": "Clean table",
+      "location": "memory"
+     },
+     {
+      "name": "Slope and intercept",
+      "location": "memory"
+     }
+    ],
+    "outputs": [
+     {
+      "name": "Residuals",
+      "location": "memory"
+     }
+    ],
+    "scripts": [
+     {
+      "path": "toy_loaders.py:33",
+      "note": "load_fit returns fitted values and residuals"
+     }
+    ],
+    "config": [],
+    "numbers": [
+     {
+      "label": "Digits kept",
+      "value": "4",
+      "src": "toy_loaders.py:37"
+     }
+    ],
+    "issues": [],
+    "sources": [
+     "toy_loaders.py:33-37"
+    ],
+    "verified": true,
+    "missing": ""
+   }
+  },
+  "sum_stats": {
+   "id": "sum_stats",
+   "title": "Compute error",
+   "oneLine": "Root mean square of the residuals",
+   "kind": "action",
+   "badge": "none",
+   "badgeNote": "",
+   "check": "none",
+   "checkNote": "",
+   "checkUnsure": false,
+   "children": [],
+   "levelSummary": null,
+   "grid": {},
+   "edges": [],
+   "links": [],
+   "details": {
+    "purpose": "Takes the root mean square of the residuals as the error of the line. It is reported next to the slope and the intercept.",
+    "inputs": [
+     {
+      "name": "Residuals",
+      "location": "memory"
+     }
+    ],
+    "outputs": [
+     {
+      "name": "Error",
+      "location": "memory"
+     }
+    ],
+    "scripts": [
+     {
+      "path": "toy_loaders.py:44",
+      "note": "the error is the root of the mean squared residual"
+     }
+    ],
+    "config": [],
+    "numbers": [],
+    "issues": [
+     "No confidence interval is computed."
+    ],
+    "sources": [
+     "toy_loaders.py:44"
+    ],
+    "verified": true,
+    "missing": ""
+   }
+  },
+  "sum_table": {
+   "id": "sum_table",
+   "title": "Outcome table",
+   "oneLine": "Three metrics and their values",
+   "kind": "object",
+   "badge": "none",
+   "badgeNote": "",
+   "check": "none",
+   "checkNote": "",
+   "checkUnsure": false,
+   "children": [],
+   "levelSummary": null,
+   "grid": {},
+   "edges": [],
+   "links": [],
+   "type": "Table",
+   "details": {
+    "purpose": "The three metrics of the outcome, one row each. This table is the final outcome of the toy report.",
+    "inputs": [
+     {
+      "name": "Slope, intercept, error",
+      "location": "memory"
+     }
+    ],
+    "outputs": [
+     {
+      "name": "Outcome table",
+      "location": "memory"
+     }
+    ],
+    "scripts": [
+     {
+      "path": "toy_loaders.py:40",
+      "note": "load_outcome returns metric and value columns"
+     }
+    ],
+    "config": [],
+    "numbers": [
+     {
+      "label": "Digits kept",
+      "value": "4",
+      "src": "toy_loaders.py:45"
+     }
+    ],
+    "issues": [],
+    "sources": [
+     "toy_loaders.py:40-45"
+    ],
+    "verified": true,
+    "missing": ""
+   }
+  }
+ }
+}

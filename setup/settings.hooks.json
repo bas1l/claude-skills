@@ -11,6 +11,17 @@
   "hooks": {
     "PreToolUse": [
       {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File {{CLAUDE_DIR}}/hooks/forbid-i-drive.ps1",
+            "timeout": 10,
+            "statusMessage": "Forbid I: drive"
+          }
+        ]
+      },
+      {
         "matcher": "Agent",
         "hooks": [
           {
@@ -90,20 +101,6 @@
               "{{CLAUDE_DIR}}/skills/hooks/orca-worktree-junction/orca_worktree_junction.py"
             ],
             "timeout": 30
-          }
-        ]
-      },
-      {
-        "matcher": "startup",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "{{PYTHON}}",
-            "args": [
-              "{{CLAUDE_DIR}}/skills/hooks/folder-reminders/folder_reminders.py"
-            ],
-            "timeout": 10,
-            "statusMessage": "Checking folder reminders"
           }
         ]
       },

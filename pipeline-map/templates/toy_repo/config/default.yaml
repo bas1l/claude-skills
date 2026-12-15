@@ -1,0 +1,10 @@
+# Toy configuration (made-up example)
+setpoint_c: 24.0
+limits:
+  hard_c: 38.0
+  humidity_max_pct: 85
+fan:
+  steps: 4
+report:
+  hour: 6
+  keep_days: 14

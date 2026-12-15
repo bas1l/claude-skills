@@ -1,0 +1,73 @@
+# timeline.example.yaml: schema example for the timeline layout (interactive/timeline.md). EVERYTHING HERE IS MADE UP.
+# Copy it into a project and replace every field. Dates are quoted strings (YYYY, YYYY-MM or YYYY-MM-DD) and the items
+# are listed in chronological order. Run:  python scripts/build_timeline.py timeline.example.yaml --out <abs>/timeline.html
+meta:
+  title: Toy timeline - made-up findings about a made-up sensor
+  date: "2026-11-30"
+  language: en
+  group_by: year             # year | month | day: what one pill on the axis stands for
+  real: false                # true = real data, false = made-up data (shown as a tag)
+  origin: invented for this example
+  intro:                     # paragraphs, may be empty
+    - Each flag is one finding, placed by date. The bold line is the statement, the badge says how well it held.
+labels:                      # fixed words of the page; replace them for another language or domain
+  filter: "Show topics:"
+  verdict: "Verdict:"
+  scale_note: Order is chronological; the spacing between groups is not to scale.
+  real: real data
+  made: made-up data
+  origin: Origin
+  check_levels_title: How far each item was checked
+  unplaced_title: Found but not placed on the timeline
+  unsourced_title: Statements with no source found
+topics:                      # at most 8; each gets one colour; the name is also written on every flag
+  - {id: drift, label: Sensor drift}
+  - {id: noise, label: Noise}
+  - {id: setup, label: Setup}
+verdicts:                    # tone is one of good, mixed, bad, theory, none (sets colour and glyph)
+  - {id: held, label: Held, tone: good}
+  - {id: part, label: Partly held, tone: mixed}
+  - {id: failed, label: Did not hold, tone: bad}
+  - {id: idea, label: Idea only, tone: theory}
+  - {id: open, label: Not tested, tone: none}
+check_levels:
+  - {id: full, label: Full record read, definition: The whole record was read and the numbers were taken from it.}
+  - {id: part, label: Summary read, definition: Only the summary line of the record was read.}
+  - {id: name, label: Existence confirmed, definition: The record exists; its content was not read.}
+items:
+  - date: "2024"
+    topic: setup
+    statement: The sensor was first mounted on the north wall.
+    qualification: One mounting only; no second position was tried.
+    source: Mounting log, entry 1
+    verdict: open
+    check: name
+    link: {label: no link}
+  - date: "2025"
+    topic: drift
+    statement: Readings rose by 0.4 units over the first year.
+    qualification: Measured against one reference sensor.
+    source: Yearly summary 2025
+    verdict: held
+    check: full
+    link: {label: Summary 2025, url: "https://example.org/summary-2025"}
+  - date: "2025"
+    topic: noise
+    statement: Noise is larger when the room is warm.
+    qualification: Seen on three days only.
+    source: Run notes, days 12 to 14
+    verdict: part
+    check: part
+    link: {label: Run notes, url: "https://example.org/run-notes"}
+  - date: "2026"
+    topic: drift
+    statement: The drift continues at the same rate in year two.
+    qualification: The second year has a gap of two months without readings.
+    source: Yearly summary 2026
+    verdict: idea
+    check: name
+    link: {label: no link}
+unplaced:
+  - A rumour of a second sensor on the east wall; no record found.
+unsourced:
+  - No record says whether the sensor was recalibrated after year one.

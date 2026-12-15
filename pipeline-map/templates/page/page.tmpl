@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"__HTMLATTR__>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+__CSS__
+</style>
+</head>
+<body>
+<a class="skip" href="#view">Skip to the map</a>
+<noscript><p class="wrap">This page needs JavaScript to open levels and details; the diagrams below are still readable.</p></noscript>
+<header class="top"><div class="wrap">
+  <div class="top-row">
+    <div>
+      <h1 id="h-title"></h1>
+      <p id="h-sub" class="sub"></p>
+      <p id="h-date" class="muted small"></p>
+    </div>
+    <button id="theme" class="pill-btn" type="button">Theme: auto</button>
+  </div>
+  <h2 class="small" style="margin:8px 0 0">Status</h2>
+  <ul id="h-status" class="status"></ul>
+  <details open><summary>Legend</summary>
+    <div id="legend-uml">__LEGEND__</div>
+    <div id="legend-x" class="legend-grid"></div>
+  </details>
+  <div class="strip" id="cands" role="group" aria-label="Candidates"></div>
+  <details id="cand-details"><summary>What each candidate is</summary><table class="cand-table" id="cand-table"></table></details>
+</div></header>
+<main class="wrap">
+  <div class="tools" role="search">
+    <label class="sr" for="q">Search titles and one-line descriptions</label>
+    <input id="q" type="search" placeholder="Search all levels" autocomplete="off">
+    <label class="tg"><input id="f-badge" type="checkbox"> Only boxes with a badge</label>
+    <label class="tg"><input id="f-claude" type="checkbox"> Only boxes that need a Claude check</label>
+    <span id="live" class="sr" aria-live="polite"></span>
+  </div>
+  <div id="hits" class="hits" hidden></div>
+  <nav class="crumbs" aria-label="Breadcrumb"><ol id="crumbs"></ol></nav>
+  <div id="view">
+    <div id="levelhead" class="lvl"></div>
+    <div id="key" class="key" role="group" aria-label="Key to the round badges and square tags"></div>
+    <div id="levels">
+__LEVELS__
+    </div>
+    <section id="detail"></section>
+  </div>
+  <footer id="foot"></footer>
+</main>
+<script type="application/json" id="pipeline-data">__DATA__</script>__EMBED__
+<script>
+__JS__
+</script>
+</body>
+</html>

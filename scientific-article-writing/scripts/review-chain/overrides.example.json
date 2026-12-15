@@ -1,0 +1,14 @@
+{
+ "_comment": "Optional. Copy to <chain folder>/overrides.json (or pass --overrides at init). Every key is optional. z_text_rules: regex substitutions applied to every Z paragraph wherever the chain takes text from Z (here: keep the caption label 'Fig. 1.' where Z wrote 'Fig. 1 |'). caption_keys: a caption defines only the abbreviations visible in its figure's artwork, in a closing key 'ABC, expansion.', alphabetical; other listed abbreviations are spelled out. artwork maps a figure number to the abbreviations read off that figure's image. replacement: thresholds of the removal-to-new-paragraph pairing (enabled false turns it off). author_prefix: the tracked-change author, followed by the layer letter.",
+ "author_prefix": "Review chain",
+ "z_text_rules": [
+  {"name": "caption_label_period", "pattern": "^((?:Fig\\.|Figure|Table)\\s*\\d+[A-Za-z]?)\\s*\\|", "replace": "\\1."}
+ ],
+ "caption_keys": {
+  "label": "^(?:Fig\\.|Figure)\\s*(\\d+)\\.",
+  "expansions": {"API": "application programming interface", "CI": "confidence interval", "LLM": "large language model"},
+  "plural": {"LLM": "large language models"},
+  "artwork": {"1": ["LLM"], "2": [], "3": ["API", "CI"]}
+ },
+ "replacement": {"enabled": true, "sentence_reuse": 0.3, "word_containment": 0.6}
+}

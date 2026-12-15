@@ -1,0 +1,10 @@
+/* Embedded in a result-report page (build_page.build(..., embed=...)): the host page already has a title, theme and
+   sections, so the map hides its own header block, skip link and candidates strip and keeps the legend (collapsed). */
+html[data-embed] body { margin: 0; }
+html[data-embed] a.skip,
+html[data-embed] .top-row,
+html[data-embed] .top h2,
+html[data-embed] #h-status,
+html[data-embed] #cands,
+html[data-embed] #cand-details { display: none !important; }
+html[data-embed] .card.rrhl { outline: 3px dashed var(--c-new, #D55E00); outline-offset: 2px; }

@@ -1,0 +1,47 @@
+/* UML diagram styling. Uses the page's colour tokens; the var() fallbacks keep a standalone SVG readable. */
+svg.uml text { font-family: "Segoe UI", system-ui, Arial, sans-serif; fill: var(--ink, #222); }
+svg.uml { display: block; }
+.band rect { fill: var(--band, #f3f3f3); stroke: var(--line, #ccc); stroke-width: 1; }
+.band text { font-size: 15px; font-weight: 700; fill: var(--muted, #555) !important; letter-spacing: .02em; }
+.node { cursor: pointer; }
+.node .shape, .legend .shape { stroke-width: 1.6; fill: var(--surface, #fff); stroke: var(--ink, #222); }
+.action .shape { fill: var(--c-action-bg, #e8f1fa); stroke: var(--c-action, #0072B2); }
+.object .shape { fill: var(--surface, #fff); stroke: var(--ink, #444); }
+.datastore .shape { fill: var(--c-store-bg, #f2f0f7); stroke: var(--c-store, #6a51a3); }
+.decision .shape { fill: var(--c-dec-bg, #fff7bc); stroke: var(--c-dec, #a8740a); }
+.note .shape { fill: var(--c-note-bg, #fffdf3); stroke: var(--muted, #8a8a8a); }
+.shape.solid { fill: var(--ink, #222); stroke: var(--ink, #222); }
+.shape.hollow { fill: var(--surface, #fff); stroke: var(--ink, #222); }
+.upstream .shape { fill: var(--c-up-bg, #e9e9e9); stroke: var(--muted, #7a7a7a); }
+.planned .shape { stroke-dasharray: 5 3; }
+.cross { stroke: var(--ink, #222); stroke-width: 1.6; fill: none; }
+.fold { stroke: var(--muted, #8a8a8a); fill: none; }
+.t-title { font-size: 13.5px; font-weight: 700; }
+.t-body { font-size: 12px; }
+.t-body.bold { font-weight: 700; }
+.t-mono { font-family: Consolas, "Courier New", monospace !important; font-size: 12px; font-weight: 700; }
+.t-stereo { font-size: 11px; font-style: italic; fill: var(--muted, #555) !important; }
+.t-id { font-size: 10.5px; font-weight: 700; fill: var(--muted, #6a6a6a) !important; }
+.t-dec { font-size: 12px; }
+.compart { stroke: var(--muted, #999); stroke-width: .8; }
+.newring { fill: none; stroke: var(--c-new, #D55E00); stroke-width: 2.4; stroke-dasharray: 8 4; }
+.tag rect { stroke: none; }
+.tag text { font-size: 10.5px; font-weight: 700; fill: #fff !important; }
+.tag.new rect { fill: var(--c-new, #D55E00); }
+.tag.upstream rect { fill: #6e6e6e; }
+.tag.planned rect { fill: #333; }
+.edge { fill: none; stroke: var(--ink, #333); stroke-width: 1.4; }
+.edge.note { stroke: var(--muted, #8a8a8a); stroke-dasharray: 3 3; }
+.arrowhead { fill: var(--ink, #333); }
+.elabel rect { fill: var(--band, #f3f3f3); opacity: .92; }
+.elabel text { font-size: 11.5px; font-weight: 600; }
+svg.dim .node, svg.dim .edge, svg.dim .elabel { opacity: .22; }
+svg.dim .node.sel, svg.dim .node.nb, svg.dim .edge.hl, svg.dim .elabel.hl { opacity: 1; }
+.node.sel .shape { stroke-width: 4; }
+.edge.hl { stroke-width: 3.6; stroke: var(--accent, #0072B2); }
+.edge.hl.out { stroke: var(--c-out, #009E73); stroke-dasharray: 10 3; }
+svg.nested { width: 100%; height: auto; max-width: 100%; }
+svg.nested .node { cursor: default; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; align-items: center; padding: 8px 10px; background: var(--band, #f3f3f3); border: 1px solid var(--line, #ccc); border-radius: 6px; margin: 8px 0; }
+.legend .item { display: flex; align-items: center; gap: 7px; }
+.legend svg { flex: none; }
