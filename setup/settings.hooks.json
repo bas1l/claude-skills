@@ -65,18 +65,6 @@
         ]
       }
     ],
-    "Notification": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "powershell.exe -NoProfile -Command \"(New-Object System.Media.SoundPlayer \\\"$env:windir\\Media\\Windows Proximity Notification.wav\\\").PlaySync()\"",
-            "timeout": 10,
-            "statusMessage": "Notification sound"
-          }
-        ]
-      }
-    ],
     "SessionStart": [
       {
         "hooks": [
@@ -101,16 +89,6 @@
               "{{CLAUDE_DIR}}/skills/hooks/orca-worktree-junction/orca_worktree_junction.py"
             ],
             "timeout": 30
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File {{CLAUDE_DIR}}/hooks/brainstorm-session-start.ps1",
-            "timeout": 10,
-            "statusMessage": "Offering to brainstorm"
           }
         ]
       },
@@ -221,19 +199,6 @@
             ],
             "timeout": 10,
             "statusMessage": "Manager guard"
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Write|Edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File {{CLAUDE_DIR}}/hooks/open-html-docx.ps1",
-            "timeout": 10,
-            "statusMessage": "Opening HTML/DOCX"
           }
         ]
       }
