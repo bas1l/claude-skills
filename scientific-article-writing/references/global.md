@@ -114,6 +114,8 @@ where it is more specific.
   yield, beyond, linked to, AI vocabulary; inserted text only: its, their, those, itself, themselves, semicolons; body: method, underscores, figure ids, config ids,
   ground truth; Results only: evaluative words). After saving, read the file back and grep again;
   on a hit, delete the file and stop.
+  - **AI vocabulary list** (the "AI vocabulary" word list above): additionally, align with, crucial, delve, emphasizing, enduring, enhance, fostering, garner, highlight (verb), interplay, intricate/intricacies, key (adjective), landscape (abstract noun), pivotal, showcase, tapestry (abstract noun), testament, underscore (verb), valuable, vibrant.
+    Source: the `humanizer_academic` skill, section 7 (itself based on Wikipedia's "Signs of AI writing").
 - **Equations are native Word equations (Office Math, OMML), never plain text or a picture.**
   Every numbered display equation and every inline mathematical expression or variable with a
   subscript, superscript or Greek letter is written from LaTeX with `scripts/word_equations.py`
