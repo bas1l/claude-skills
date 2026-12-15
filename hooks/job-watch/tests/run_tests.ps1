@@ -241,15 +241,30 @@ try {
     $r = JW check; Check ($r.Code -eq 2 -and $r.Out -match '1 of 2') 'one of two workers dies early: immediate alert'
     Kill-Dummy $m1; [void](JW unregister jobM)
 
-    # 10. toast (one real toast; verifies the call succeeds, cannot verify it was seen)
-    $env:JOB_WATCH_TOAST = '1'
+    # 10. toast: dry run by default (the toast code path is taken, nothing is displayed);
+    #     a real toast only with JOB_WATCH_TEST_REAL_TOAST=1 (cannot verify it was seen)
+    $realToast = $env:JOB_WATCH_TEST_REAL_TOAST -eq '1'
+    $env:JOB_WATCH_TOAST = if ($realToast) { '1' } else { 'dry' }
+    $wantToast = if ($realToast) { 'started' } else { 'dry-run' }
     $hbT = Join-Path $tmp 't.log'; Set-Content $hbT 'x'
     $pt = New-Dummy 't'; Reg 'jobT' 't' $hbT
     [void](JW check); Kill-Dummy $pt
     $r = JW check
     $last = (Get-Content (Join-Path $env:CLAUDE_JOB_WATCH_DIR 'alerts.log') | Select-Object -Last 1)
-    Check ($last -match 'jobT' -and $last -match 'toast=started') 'new alert raised a (detached) toast (toast=started in alerts.log)'
+    Check ($last -match 'jobT' -and $last -match "toast=$wantToast") "new alert took the toast path (toast=$wantToast in alerts.log)"
+    if (-not $realToast) { Write-Host 'NOTE  real toast not shown (set JOB_WATCH_TEST_REAL_TOAST=1 to show one)' }
     $env:JOB_WATCH_TOAST = '0'; [void](JW unregister jobT)
+
+    # 10b. toast XML: silent by default; the alarm sound only with JOB_WATCH_TOAST_SOUND=on (XML printed, nothing shown)
+    $toastPs = Join-Path $here 'toast.ps1'
+    $saved = $env:JOB_WATCH_TOAST_SOUND
+    $env:JOB_WATCH_TOAST_SOUND = $null
+    $xmlOff = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $toastPs -Title 'T' -Body 'B' -XmlOnly) -join ''
+    $env:JOB_WATCH_TOAST_SOUND = 'on'
+    $xmlOn = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $toastPs -Title 'T' -Body 'B' -XmlOnly) -join ''
+    $env:JOB_WATCH_TOAST_SOUND = $saved
+    Check ($xmlOff -match "<audio silent='true'/>" -and $xmlOff -notmatch 'Notification\.Looping\.Alarm') 'toast XML is silent by default'
+    Check ($xmlOn -match 'Notification\.Looping\.Alarm' -and $xmlOn -notmatch 'silent') 'toast XML keeps the alarm sound with JOB_WATCH_TOAST_SOUND=on'
 
     # 11. hook error path: visible, non-blocking
     $hbX = Join-Path $tmp 'x.log'; Set-Content $hbX 'x'

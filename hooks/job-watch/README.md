@@ -2,7 +2,7 @@
 
 A crashed or stalled long background job must not go unnoticed. Text rules were not followed, so this is enforced by hooks plus a watchdog.
 
-State (not in git): `$HOME\.claude\job-watch\` (`jobs\`, `done\`, `alerts.log`, `hook-errors.log`). Override with `CLAUDE_JOB_WATCH_DIR`. `JOB_WATCH_TOAST=0` turns the toast off (tests).
+State (not in git): `$HOME\.claude\job-watch\` (`jobs\`, `done\`, `alerts.log`, `hook-errors.log`). Override with `CLAUDE_JOB_WATCH_DIR`. `JOB_WATCH_TOAST=0` turns the toast off and `JOB_WATCH_TOAST=dry` takes the toast path without showing anything (tests; the test suite shows one real toast only with `JOB_WATCH_TEST_REAL_TOAST=1`). Toasts are silent by default; `JOB_WATCH_TOAST_SOUND=on` keeps the alarm sound (read by `toast.ps1`, inherited from the job-watch process).
 
 ## Files
 

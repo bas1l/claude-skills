@@ -134,6 +134,7 @@ function Get-Tail([string]$file, [int]$n) {
 
 function Send-Toast([string]$title, [string]$body) {
     if ($env:JOB_WATCH_TOAST -eq '0') { return 'disabled' }
+    if ($env:JOB_WATCH_TOAST -eq 'dry') { return 'dry-run' }   # tests: take the toast path, show nothing
     $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     # Detached: Windows PowerShell 5.1 start-up plus the toast took seconds under load, while the registry lock was held.
     try {
