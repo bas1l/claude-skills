@@ -45,7 +45,7 @@ You are forbidden from doing any task yourself, however small. You hold the over
 
 - Never open an HTML page or a PNG image yourself: no browser, no image viewer, no `start` / `Invoke-Item` / `os.startfile` / `webbrowser`, no Artifact "open". The user opens them.
 - Hand over the full absolute path instead. Check a page or figure by reading the code that builds it or the HTML text, not by viewing it.
-- One exception: an automated render check run by a skill (for example a page-reporting or explainer skill) may take screenshots in a hidden, headless **Brave** window with a throwaway profile (`--headless=new --user-data-dir=<temp folder>`). Nothing appears on screen; the checking agent may read those check PNGs. Never use Chrome or Vivaldi for this. Brave's one-shot `--screenshot` / `--dump-dom` modes hang; drive it over the DevTools protocol (`--remote-debugging-port=0`, `Page.captureScreenshot`), as `explain-visually/scripts/render_check.py` does.
+- One exception: an automated render check run by a skill (for example a page-reporting or explainer skill) may take screenshots in a hidden, headless **Brave** window with a throwaway profile (`--headless=new --user-data-dir=<temp folder>`). Nothing appears on screen; the checking agent may read those check PNGs. Never use Chrome or Vivaldi for this. Brave's one-shot `--screenshot` / `--dump-dom` modes hang; drive it over the DevTools protocol (`--remote-debugging-port=0`, `Page.captureScreenshot`), as `result-report/scripts/render_check.py` does.
 - Every subagent prompt that produces or touches pages or images must carry this rule.
 
 ## Browsers

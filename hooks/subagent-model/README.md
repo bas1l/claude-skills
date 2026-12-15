@@ -17,7 +17,7 @@ Prices per million tokens, input / output: Opus $4 / $20, Sonnet $2 / $10, Haiku
 | Piece | Where | Effect |
 |---|---|---|
 | Sonnet default | `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` in `setup/settings.hooks.json` `env` | A subagent started with no model runs on Sonnet, not Opus. |
-| Model per step | the `/dev:plan-implement`, `/dev:plan-commit`, `/dev:plan-review`, `/dev:wrap-up`, `/dev:critique` and `/dev:plan-create` skills, `explain-visually` and `doc-sync` | Each subagent these skills start names its own model (see the table below). |
+| Model per step | the `/dev:plan-implement`, `/dev:plan-commit`, `/dev:plan-review`, `/dev:wrap-up`, `/dev:critique` and `/dev:plan-create` skills | Each subagent these skills start names its own model (see the table below). |
 | This hook | `subagent_model.py`, a PreToolUse hook on the `Agent` tool | When a subagent is started with no model, the hook picks one from its type and description using keyword rules. |
 | 1-hour cache | `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL=1h` in `setup/settings.hooks.json` `env` | A subagent's cache survives pauses of up to an hour. |
 
