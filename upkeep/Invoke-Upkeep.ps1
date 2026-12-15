@@ -25,7 +25,8 @@
     {"schema_version": 1,
      "entries": [{"kind": "failed|budget_stopped|stale_lock|secrets_matched|window_reset",
                   "pass": "daily", "run_id": "...", "at": "...", "exit_code": 1,
-                  "summary": "one line", "failed_sessions": [...], "backlog_sessions": N,
+                  "summary": "one line", "failed_session_count": N, "failed_sessions": [first 20, newest entry per pass only],
+                  "backlog_sessions": N,
                   "secrets_redacted": N, "details": "<path>"}]}
 
   A clean run of a pass clears that pass's "failed" and "budget_stopped" entries, since it
@@ -50,6 +51,7 @@ $OutputEncoding = $utf8
 $EXIT_FAILED = 1
 $EXIT_LOCKED = 2
 $MARKER_SCHEMA_VERSION = 1
+$MARKER_FAILED_SESSIONS_KEPT = 20
 $ERROR_TAIL_CHARS = 600
 
 function Expand-HomePath([string] $Path) {
@@ -80,19 +82,32 @@ function Save-MarkerEntries([string] $Path, $Entries) {
 
 function Add-MarkerEntry([string] $Path, [string] $Kind, [string] $Summary, [int] $ExitCode, [string] $Details, $Result) {
     $failedSessions = @()
+    $failedCount = 0
     $backlog = 0
     $secrets = 0
     if ($null -ne $Result) {
-        $failedSessions = @($Result.failed_sessions)
+        $all = @($Result.failed_sessions)
+        $failedCount = $all.Count
+        # Only a short list is kept. Every failed session is in the run's own result file, named by details.
+        $failedSessions = @($all | Select-Object -First $MARKER_FAILED_SESSIONS_KEPT)
         $backlog = @($Result.backlog_sessions).Count
         $secrets = [int] $Result.secrets_redacted
     }
     $entry = [ordered]@{
         kind = $Kind; pass = $Pass; run_id = $runId; at = (Get-Date -Format 'o'); exit_code = $ExitCode
-        summary = $Summary; failed_sessions = $failedSessions; backlog_sessions = $backlog
+        summary = $Summary; failed_session_count = $failedCount; failed_sessions = $failedSessions; backlog_sessions = $backlog
         secrets_redacted = $secrets; details = $Details
     }
-    Save-MarkerEntries $Path (@(Read-MarkerEntries $Path) + @([pscustomobject] $entry))
+    # An older entry of the same pass keeps its count and its pointer, and drops its list: the newest list is
+    # the one worth reading, and a copy per entry made the file grow by the whole list at every failed run.
+    $older = @(Read-MarkerEntries $Path)
+    foreach ($previous in $older) {
+        if ($previous.pass -eq $Pass -and @($previous.failed_sessions).Count -gt 0) {
+            if ($null -eq $previous.failed_session_count) { $previous | Add-Member -NotePropertyName failed_session_count -NotePropertyValue @($previous.failed_sessions).Count }
+            $previous.failed_sessions = @()
+        }
+    }
+    Save-MarkerEntries $Path ($older + @([pscustomobject] $entry))
 }
 
 function Test-ProcessIsLive($ProcessId, $StartTicks) {
@@ -260,4 +275,7 @@ try {
 } finally {
     Remove-Item -LiteralPath $lockPath -ErrorAction SilentlyContinue
 }
+# A run that stopped at its budget is not a fault to retry: the scheduler restarts a task on any non-zero
+# exit, and a restart would spend a whole new budget. runs.jsonl and the marker keep the real code.
+if ($null -ne $result -and $result.status -eq 'budget_stopped') { exit 0 }
 exit $exitCode

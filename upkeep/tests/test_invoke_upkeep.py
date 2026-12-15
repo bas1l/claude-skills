@@ -297,6 +297,18 @@ def test_weekly_pass_without_the_switch_in_local_settings_fails_loudly(setup):
     assert "failed" in json.dumps(marker_of(data))
 
 
+def test_marker_keeps_the_failed_session_list_only_on_the_newest_entry_of_a_pass(setup):
+    config_path, data, projects = setup
+    add_session(projects, [user_with_origin("from-the-future", "hello", 1)])
+    assert invoke(config_path).returncode == 1
+    assert invoke(config_path).returncode == 1
+    entries = marker_of(data)["entries"]
+    assert len(entries) == 2
+    assert [entry["failed_session_count"] for entry in entries] == [1, 1]
+    assert entries[0]["failed_sessions"] == []
+    assert "TranscriptFormatError" in entries[1]["failed_sessions"][0]["error"]
+
+
 def test_unknown_origin_gives_non_zero_exit_and_a_marker_then_clears_on_a_clean_run(setup):
     config_path, data, projects = setup
     add_session(projects, [user_with_origin("from-the-future", "hello", 1)])

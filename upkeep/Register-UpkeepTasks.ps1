@@ -150,6 +150,7 @@ function New-TaskXml([string] $Pass, [string] $Limit, $Triggers, $Layout) {
     <WakeToRun>true</WakeToRun>
     <RunOnlyIfNetworkAvailable>true</RunOnlyIfNetworkAvailable>
     <UseUnifiedSchedulingEngine>true</UseUnifiedSchedulingEngine>
+    <RestartOnFailure><Interval>PT10M</Interval><Count>2</Count></RestartOnFailure>
   </Settings>
   <Actions Context="Author"><Exec>
     <Command>$(& $escape $Layout.pwsh)</Command>
@@ -196,6 +197,8 @@ function Get-CheckedDefinition($Scheduler, [string] $Name, [string] $Xml, $Trigg
         wake_to_run = $definition.Settings.WakeToRun
         start_when_available = $definition.Settings.StartWhenAvailable
         execution_time_limit = $definition.Settings.ExecutionTimeLimit
+        restart_count = $definition.Settings.RestartCount
+        restart_interval = $definition.Settings.RestartInterval
         triggers = $read
     }
 }
