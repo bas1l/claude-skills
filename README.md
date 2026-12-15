@@ -69,7 +69,7 @@ review the diff and commit it. Capture stops if an MCP server's URL or arguments
 | `setup/claude/CLAUDE.md` | Global instructions | `~/.claude/CLAUDE.md` is a one-line `@import` of it |
 | `setup/claude/guidance/` | Guidance read on demand ([which Claude Code feature for which purpose](setup/claude/guidance/claude-code-features.md)) | Pointer in `setup/claude/CLAUDE.md`, read in place |
 | `setup/claude/commands/` | Slash commands (none at present) | Copied to `~/.claude/commands/` |
-| `setup/claude/hooks/` | Hook scripts that run from `~/.claude/hooks/` (`forbid-i-drive.ps1`) | Copied to `~/.claude/hooks/` (their state flags live there) |
+| `setup/claude/hooks/` | Hook scripts that run from `~/.claude/hooks/` (`forbid_i_drive.py` and its tests) | Copied to `~/.claude/hooks/` (their state flags live there) |
 | `setup/settings.hooks.json` | Hook registrations and `cleanupPeriodDays` | Merged into `~/.claude/settings.json`, which keeps its other keys; the top-level keys listed in the template are replaced, and in each listed event only this repo's own hook entries (other programs' entries are kept) |
 | `setup/plugins-mcp.json` | Marketplaces, user-scope plugins and MCP servers | Reconciled by `setup/plugins-mcp.ps1` (installer step 6), which also captures it |
 | `setup/pwsh/cc.ps1` | `cc` launcher | Dot-sourced from `$PROFILE` |

@@ -11,11 +11,14 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "*",
+        "matcher": "^(Bash|PowerShell|Read|Write|Edit|MultiEdit|NotebookEdit|Glob|Grep|Monitor|WebFetch|CronCreate|mcp__.*)$",
         "hooks": [
           {
             "type": "command",
-            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File {{CLAUDE_DIR}}/hooks/forbid-i-drive.ps1",
+            "command": "{{PYTHON}}",
+            "args": [
+              "{{CLAUDE_DIR}}/hooks/forbid_i_drive.py"
+            ],
             "timeout": 10,
             "statusMessage": "Forbid I: drive"
           }
