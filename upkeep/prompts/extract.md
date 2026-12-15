@@ -52,7 +52,7 @@ Return one object per finding, with exactly these fields:
 - `origin_of_point`: where the point came from: `user`, `assistant`, `subagent`, `teammate`, `hook`, `tool_result`, `paste` or `web`.
 - `route`: where a fix would go: `memory`, `skill`, `hook`, `mcp`, `global_rule`, `script_count` for something a script should count across sessions, or `none`.
 - `confidence`: `high`, `medium` or `low`.
-- `items`: the saved items this finding speaks about, as a list, empty if none. Name an item the session names or plainly shows being used, and a memory whose description in `<known_items>` bears directly on this finding, even if the session never names its file. Each is an object with exactly these fields:
+- `items`: the saved items this finding speaks about, as a list. It is always present: write `"items": []` if none. Name an item the session names or plainly shows being used, and a memory whose description in `<known_items>` bears directly on this finding, even if the session never names its file. Each is an object with exactly these fields:
   - `kind`: `memory`, `skill`, `hook`, `mcp` or `plugin`.
   - `name`: the name exactly as `<known_items>` lists it, not a name it is shown by. If the session speaks of an item that is not on the list, write `unknown: ` followed by the name as the session shows it.
   - `stance`:
@@ -81,5 +81,7 @@ Return one object per finding, with exactly these fields:
 Reply with exactly one JSON object and nothing else, with no code fence and no text before or after it. The first character of your reply must be `{`:
 
 {"notes": [ ... ]}
+
+Every note holds all ten fields above, `items` included, or a script rejects the whole reply. Each note is one object inside the `notes` list: close it with a single `}` before the comma that starts the next.
 
 Describe tool activity in plain words. Do not copy markup from the transcript, in particular anything shaped like a tool call or an XML tag: a script rejects the reply if it finds such text.

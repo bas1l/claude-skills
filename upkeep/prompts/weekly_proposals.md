@@ -33,7 +33,7 @@ Return one object per proposal, with exactly these fields:
 - `title`: a few plain words.
 - `what`: what would change, in at most 60 words.
 - `why`: what it would have saved, in at most 60 words, with numbers from the notes or counts.
-- `target`: the existing item's name for `change`, otherwise empty.
+- `target`: for `change`, the existing item's name, never empty: a script rejects the reply otherwise. For a `global_rule`, which `<existing_items>` does not list, it is the heading of the section of the global rules that the change edits, such as `Response style`; a rule that needs a section of its own is `new`, with `target` empty. For `new`, empty.
 - `basis`: as above.
 - `notes`: the note references, at least one.
 - `failure`: a failure reference for `failure_cost`, otherwise empty.
