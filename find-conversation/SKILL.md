@@ -1,11 +1,11 @@
 ---
 name: find-conversation
-description: Search, recall or find past Claude Code conversations or sessions. USE THIS SKILL for ANY request to look back at earlier conversations, by the main agent or a subagent, for example "didn't we talk about...", "did we discuss...", "what did we decide about...", "remember when...", "in a previous session...", "find the session/conversation where...", "which conversation was about...", "search past conversations for <string>", "what was the last conversation about X", "which session did I say...", or when `claude --continue` resumed the wrong session and the user needs a session id for `claude --resume`. Default scope, deliberately narrow: the current folder's conversations only, sessions modified today, the last 10 messages of each, matched on a literal string. Other project folders, older dates or more messages happen only when the user's own message explicitly asks for it (the script has -Cwd, -Days, -Since and -Last for that). Never hand-grep ~/.claude/projects instead. Not for searching the current conversation or project files.
+description: Search, recall or find past Claude Code conversations or sessions. USE THIS SKILL for ANY request to look back at earlier conversations, by the main agent or a subagent, for example "didn't we talk about...", "did we discuss...", "what did we decide about...", "remember when...", "in a previous session...", "find the session/conversation where...", "which conversation was about...", "search past conversations for <string>", "what was the last conversation about X", "which session did I say...", or when `claude --continue` resumed the wrong session and the user needs a session id for `claude --resume`. Default scope, deliberately narrow: the current folder's conversations only, sessions modified today, the last 10 messages of each, matched on a literal string. Older dates or more messages happen only when the user's own message explicitly asks for it (the script has -Days, -Since and -Last for that). Other project folders (even one named project, via -Cwd) are searched only when the user's own message this turn contains wide-scope wording such as "all folders", "every project" or "widen the search"; naming a project is not enough. Never hand-grep ~/.claude/projects instead. Not for searching the current conversation or project files.
 ---
 
 # find-conversation: narrow, fast search of past sessions
 
-This skill is the only way to search past Claude Code conversations, for the main agent and every subagent. Run the script ONCE, report its output, stop. The scope is deliberately narrow: the current project folder, today's sessions, the last 10 messages of each. Widening it is what made earlier searches slow, and only the user may widen it, in their own message. A hook denies transcript access to other folders unless the user's message asked for a wider search.
+This skill is the only way to search past Claude Code conversations, for the main agent and every subagent. Run the script ONCE, report its output, stop. The scope is deliberately narrow: the current project folder, today's sessions, the last 10 messages of each. Widening it is what made earlier searches slow, and only the user may widen it, in their own message. A hook denies transcript access to other folders unless the user's message contains wide-scope wording such as "all folders", "every project" or "widen the search".
 
 ## Run
 
@@ -21,7 +21,8 @@ pwsh -NoProfile -File "$HOME/.claude/skills/find-conversation/find-conversation.
   - `-Days N`: sessions modified in the last N days (1 = today, the default).
   - `-Since 2026-12-01`: sessions modified on or after a date.
   - `-Last N`: messages inspected per session (default 10).
-  - `-Cwd <folder>`: another project folder, only if the user names it. All folders at once is not supported by the script; run it once per folder the user names.
+  - `-Cwd <folder>`: another project folder, only if the user's own message this turn contains wide-scope wording such as "all folders", "every project" or "widen the search". Naming a project alone is not enough. All folders at once is not supported by the script; run it once per folder the user names.
+  - If the user asks about another project without such wording, do not try. Tell them to resend the request including the words "all folders", for example: `Search past conversations in all folders for "docker" in the home-lab-server project`.
 
 ## Report
 
@@ -32,6 +33,6 @@ pwsh -NoProfile -File "$HOME/.claude/skills/find-conversation/find-conversation.
 
 ## Never, unless the user's own message asks
 
-- Search other projects' transcript folders, older dates, or more messages.
+- Search other projects' transcript folders (unless the message contains wide-scope wording such as "all folders", "every project" or "widen the search"), older dates, or more messages.
 - Run a second or broader search, grep the `.jsonl` files by hand, or open transcripts to explore.
 - Print whole transcripts or long message bodies.
