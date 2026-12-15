@@ -90,23 +90,10 @@
             "type": "command",
             "command": "{{PYTHON}}",
             "args": [
-              "{{CLAUDE_DIR}}/skills/hooks/session-colocate/session_colocate.py"
+              "{{CLAUDE_DIR}}/skills/hooks/session-start-launcher/session_start_launcher.py"
             ],
-            "timeout": 30,
+            "timeout": 60,
             "statusMessage": "Co-locating session temp data"
-          }
-        ]
-      },
-      {
-        "matcher": "startup",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "{{PYTHON}}",
-            "args": [
-              "{{CLAUDE_DIR}}/skills/hooks/orca-worktree-junction/orca_worktree_junction.py"
-            ],
-            "timeout": 30
           }
         ]
       },

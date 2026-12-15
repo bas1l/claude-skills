@@ -62,6 +62,7 @@ review the diff and commit it. Capture stops if an MCP server's URL or arguments
 | `dev/` | The `dev` plugin: planning and git workflow; see [The `dev` plugin](#the-dev-plugin) | Directly, as a skills-directory plugin |
 | `hooks/tldr-gate/` | TL;NR summary rules (UserPromptSubmit), log-only check (Stop), and a summary added on screen when a long reply has none (MessageDisplay) | Referenced in place by `settings.json` |
 | `hooks/session-colocate/` | SessionStart hook: moves the session's `%TEMP%` dir (scratchpad, tasks) next to its transcript and leaves a junction ([README](hooks/session-colocate/README.md)) | Referenced in place by `settings.json` |
+| `hooks/session-start-launcher/` | The single SessionStart entry: runs `orca-worktree-junction` (only when `source` is `startup`) and then `session-colocate`, one after the other, with the same stdin JSON; exit codes, stderr and stdout are combined (see the script's docstring) | Referenced in place by `settings.json` |
 | `hooks/manager-guard/` | Keeps the main conversation to delegating (PreToolUse), with a per-prompt reminder and an on/off switch (UserPromptSubmit); see [Manager guard](#manager-guard) | Referenced in place by `settings.json` |
 | `hooks/compute-guard/` | PreToolUse hook (Bash, PowerShell): denies heavy local modelling commands and prints the compute-runner command; see [Compute guard](#compute-guard) | Referenced in place by `settings.json` |
 | `hooks/upkeep_status/` | SessionStart hook: one warning line when an upkeep run failed | Referenced in place by `settings.json` |
