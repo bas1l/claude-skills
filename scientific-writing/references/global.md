@@ -3,7 +3,10 @@
 Read this for any work on the article, whatever the section. The section files under
 `references/sections/` hold only what is specific to one section. The project's
 drafting-strategy file (see profile) is the detailed procedure for one analysis block and wins
-where it is more specific.
+where it is more specific. Paths such as `references/...` and `scripts/...` in this file are
+relative to the plugin root. The back-and-forth between Claude and the author that every section
+follows is generalised in `references/iteration-loop.md`; section 9 below holds its mechanics for
+a docx he has edited.
 
 ## 1. Working style
 

@@ -2,7 +2,8 @@
 
 Written last, once every section is kept, because it summarises them; any earlier abstract text
 is revised then. Claim strength and citation checks are in `references/global.md` sections 2 and
-4; they bind every sentence here.
+4; they bind every sentence here. The title is covered in section 8, with the discoverability
+rules of section 6.
 
 ## 1. Purpose
 
@@ -191,4 +192,31 @@ Check the draft for each, and fix or flag:
   (section 3);
 - over the venue's word limit or off its heading structure (section 5);
 - a declarative title, or search terms missing from the title or the first two sentences
-  (section 6).
+  (section 6);
+- a title that claims more than the abstract's conclusion, uses a term the body does not, or
+  breaks the venue's length or case rule (section 8).
+
+## 8. Title: written with the abstract
+
+New in the plugin restructuring of 2026-12-15: this section collects what sections 3, 5 and 6 and
+`references/global.md` sections 2 and 3 already say that bears on the title. It adds no source and
+no corpus count; treat it as a working default, and flag to him what you changed.
+
+- **When.** The title is written or revised after the abstract is final, in the same stage, so
+  that it names what the abstract reports.
+- **Options, not one title.** Offer three to five candidate titles, each with its trade-off
+  (search terms carried, length, what it leaves out), and let him choose. Keep rejected
+  candidates in the notes.
+- **Form.** Descriptive, not declarative: it names the study object, the data and the method,
+  with the main term early (section 6). Add the design after a colon only where the venue's
+  titles do (section 6).
+- **Venue limits.** The venue's limits and case rule decide: PLOS ONE allows a full title of at
+  most 250 characters and a short title of at most 100, in sentence case, understandable outside
+  the field (section 5). Where the venue is silent, say so in the notes and propose a length.
+- **Same words as the body.** The title uses the settled terms (`references/global.md` section 3)
+  and no term the abstract and body do not use.
+- **Claim strength.** The title claims no more than the abstract's conclusion
+  (`references/global.md` section 2, section 4 of this file): no finding stated as established
+  where the abstract hedges it, and no evaluative word that no kept Results number backs.
+- **No citations and no undefined abbreviations**, as in the abstract (section 3), except the
+  proper names of datasets or benchmarks.

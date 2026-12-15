@@ -1,0 +1,4 @@
+{
+  "name": "scientific-writing",
+  "description": "Co-writing a scientific journal article in linked section pairs, as /scientific-writing:<section> commands (figures, methods-results, discussion-sota, intro-conclusion, abstract-title) with shared rules, one iteration loop, the review chain and citation verification."
+}
