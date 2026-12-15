@@ -111,8 +111,9 @@ def research_reply(recommendation="adopt", url="https://example.org/tool"):
 class Fake:
     """Answers by which prompt it was given, and records each call."""
 
-    def __init__(self, coherence=None, duplicates=None, research_text=None, activity=None, descriptions=None, quality=None):
+    def __init__(self, coherence=None, duplicates=None, research_text=None, activity=None, descriptions=None, quality=None, repeat=False):
         self.calls = []
+        self.repeat = repeat
         self.coherence = coherence
         self.duplicates = duplicates
         self.research_text = research_text if research_text is not None else research_reply("build")
@@ -131,7 +132,7 @@ class Fake:
         cited = {entry["file"] for entries in document.values() for item in entries for entry in item["sides"]}
         if any(f'<file ref="{ref}"' not in stdin_text and ref != "f9999" for ref in cited):
             return EMPTY_COHERENCE
-        self.answered = True
+        self.answered = not self.repeat
         return text
 
     def __call__(self, **kwargs):
@@ -273,7 +274,7 @@ def test_all_citations_failing_fails_the_pass_and_writes_no_results(tree):
 
 
 def test_a_reply_shaped_wrongly_fails_the_pass(tree):
-    result = monthly.run_monthly(tree, LOCAL, "r1", NOW, Fake(coherence=lambda _: '{"contradictions": []}'))
+    result = monthly.run_monthly(tree, LOCAL, "r1", NOW, Fake(coherence=lambda _: '{"contradictions": []}', repeat=True))
     assert result["status"] == "failed" and "SchemaError" in result["stop_reason"]
 
 
@@ -319,7 +320,7 @@ def stale_entry(ground, side_value, question="Does this still hold?"):
 def test_non_use_is_not_a_ground_for_staleness(tree):
     corpus = inventory.read_corpus(tree)
     reply = json.dumps(stale_entry("not_used_lately", side(corpus, "fact", "The sensor sits")))
-    assert monthly.run_monthly(tree, LOCAL, "r1", NOW, Fake(coherence=lambda _: reply))["status"] == "failed"
+    assert monthly.run_monthly(tree, LOCAL, "r1", NOW, Fake(coherence=lambda _: reply, repeat=True))["status"] == "failed"
 
 
 def test_staleness_must_be_a_question(tree):

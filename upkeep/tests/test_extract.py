@@ -120,11 +120,31 @@ def test_interrupted_run_resumes_without_duplicates(tmp_path, small_chunks):
 
 def test_invalid_reply_raises_keeps_the_reply_and_writes_no_notes(tmp_path, small_chunks):
     item = make_item(tmp_path, small_chunks)
-    fake = FakeCall(['<invoke name="Bash">'])
+    fake = FakeCall(['<invoke name="Bash">', '<invoke name="Bash">'])
     with pytest.raises(schemas.SchemaError):
         extract_window(item, str(tmp_path / "out"), small_chunks, "sonnet", "r1", 5.0, call=fake)
     assert (tmp_path / "out" / "chunk-001.rejected").exists()
     assert not (tmp_path / "out" / "chunk-001.json").exists()
+
+
+def test_invalid_reply_is_retried_once_with_the_error_and_the_cost_counts(tmp_path, small_chunks):
+    item = make_item(tmp_path, small_chunks)
+    fake = FakeCall(['<invoke name="Bash">', json.dumps({"notes": [note()]})] + [empty_reply()] * 9)
+    summary = extract_window(item, str(tmp_path / "out"), small_chunks, "sonnet", "r1", 5.0, [1], call=fake)
+    assert len(fake.calls) == 2
+    assert "Validation error:" in fake.calls[1]["stdin_text"]
+    assert fake.calls[1]["stdin_text"].startswith(fake.calls[0]["stdin_text"])
+    assert fake.calls[1]["max_budget_usd"] == 4.75
+    assert summary["notes"] == 1 and summary["spent_this_call_usd"] == 0.5
+    assert not (tmp_path / "out" / "chunk-001.rejected").exists()
+
+
+def test_second_invalid_reply_is_not_retried_again(tmp_path, small_chunks):
+    item = make_item(tmp_path, small_chunks)
+    fake = FakeCall(['<invoke name="Bash">'] * 3)
+    with pytest.raises(schemas.SchemaError):
+        extract_window(item, str(tmp_path / "out"), small_chunks, "sonnet", "r1", 5.0, [1], call=fake)
+    assert len(fake.calls) == 2
 
 
 def test_rerun_with_different_chunks_refuses_to_resume(tmp_path, small_chunks):

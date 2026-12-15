@@ -67,25 +67,32 @@ def cached_or_called_reply(
         if cached["input_sha256"] == digest:
             return parse(cached["reply"])
     caller.secrets_redacted += sent_matches
-    result = caller.tracked(key)(
-        prompt=prompt,
-        stdin_text=sent,
-        tools=(),
-        model=model,
-        max_budget_usd=caller.remaining(),
-        cwd=config.paths.run_dir,
-        claude_exe=config.paths.claude_exe,
-        model_config=config.model,
-        chunking_config=config.chunking,
-        usage_log_path=caller.usage_log,
-    )
-    try:
-        parse(result.text)
-    except schemas.SchemaError:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(f"{path}.rejected", "w", encoding="utf-8") as handle:
-            handle.write(render.redact_secrets(result.text, config.secrets))
-        raise
+    retried = False
+    while True:
+        result = caller.tracked(key)(
+            prompt=prompt,
+            stdin_text=sent,
+            tools=(),
+            model=model,
+            max_budget_usd=caller.remaining(),
+            cwd=config.paths.run_dir,
+            claude_exe=config.paths.claude_exe,
+            model_config=config.model,
+            chunking_config=config.chunking,
+            usage_log_path=caller.usage_log,
+        )
+        try:
+            parse(result.text)
+            break
+        except schemas.SchemaError as error:
+            if retried:
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(f"{path}.rejected", "w", encoding="utf-8") as handle:
+                    handle.write(render.redact_secrets(result.text, config.secrets))
+                raise
+            # One retry in the same run, with the validation error sent back to the model.
+            retried = True
+            sent = schemas.retry_stdin(sent, render.redact_secrets(result.text, config.secrets), error)
     # A parser has just accepted this as one JSON object. Redacting it as data keeps it valid,
     # which redacting the text would not: a pattern can end inside an escape.
     stored, reply_matches = extract.redact_value(json.loads(result.text), config)

@@ -75,6 +75,18 @@ _TOOL_CALL_SHAPE_RE = re.compile(
 )
 
 
+def retry_stdin(stdin_text: str, reply: str, error: Exception) -> str:
+    """The input of the one in-run retry after a reply failed validation: the original input, then
+    the rejected reply and the validation error, so the model can correct exactly that."""
+    return (
+        f"{stdin_text}\n\n"
+        "Your previous reply to the input above was rejected by the validator.\n"
+        f"Validation error: {error}\n"
+        f"Rejected reply (first 4000 characters):\n{reply[:4000]}\n\n"
+        "Reply again to the same input, with only the corrected output in the required format."
+    )
+
+
 class SchemaError(ValueError):
     """Model output does not meet its schema."""
 

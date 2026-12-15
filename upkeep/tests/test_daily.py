@@ -315,7 +315,7 @@ def test_unknown_origin_fails_the_run_and_leaves_session_unprocessed(tree):
 def test_invalid_reply_fails_that_session_and_others_continue(tree):
     add_session(tree, "proj", SESSION_ID, chat(1))
     add_session(tree, "proj", OTHER_ID, chat(20))
-    result = daily.run_daily(tree, "r1", call=FakeCall('<invoke name="Bash">', reply_of(note())))
+    result = daily.run_daily(tree, "r1", call=FakeCall('<invoke name="Bash">', '<invoke name="Bash">', reply_of(note())))
 
     assert result["status"] == daily.STATUS_FAILED
     assert [item["session"] for item in result["failed_sessions"]] == [f"proj/{SESSION_ID}"]
@@ -327,6 +327,16 @@ def test_invalid_reply_fails_that_session_and_others_continue(tree):
     retry = daily.run_daily(tree, "r2", call=FakeCall(reply_of()))
     assert retry["status"] == daily.STATUS_OK
     assert retry["sessions_read"] == 1
+
+
+def test_invalid_reply_is_fixed_by_the_in_run_retry(tree):
+    add_session(tree, "proj", SESSION_ID, chat(1))
+    fake = FakeCall('<invoke name="Bash">', reply_of(note()))
+    result = daily.run_daily(tree, "r1", call=fake)
+    assert result["status"] == daily.STATUS_OK
+    assert result["failed_sessions"] == []
+    assert len(fake.calls) == 2
+    assert "Validation error:" in fake.calls[1]["stdin_text"]
 
 
 def test_model_call_error_stops_the_run(tree):

@@ -236,25 +236,33 @@ def extract_window(
         if os.path.exists(path):
             processed.append(_validated_chunk_on_disk(path, chunk))
             continue
-        result = call(
-            prompt=prompt,
-            stdin_text=render.chunk_input_text(chunk, timeline, known_items),
-            tools=(),
-            model=model,
-            max_budget_usd=budget_usd - spent,
-            cwd=config.paths.run_dir,
-            claude_exe=config.paths.claude_exe,
-            model_config=config.model,
-            chunking_config=config.chunking,
-            usage_log_path=os.path.join(out_dir, "usage.jsonl"),
-        )
-        spent += result.cost_usd
-        try:
-            notes = schemas.parse_notes(result.text)
-        except schemas.SchemaError:
-            with open(path[: -len(".json")] + ".rejected", "w", encoding="utf-8") as handle:
-                handle.write(render.redact_secrets(result.text, config.secrets))
-            raise
+        stdin_text = render.chunk_input_text(chunk, timeline, known_items)
+        retried = False
+        while True:
+            result = call(
+                prompt=prompt,
+                stdin_text=stdin_text,
+                tools=(),
+                model=model,
+                max_budget_usd=budget_usd - spent,
+                cwd=config.paths.run_dir,
+                claude_exe=config.paths.claude_exe,
+                model_config=config.model,
+                chunking_config=config.chunking,
+                usage_log_path=os.path.join(out_dir, "usage.jsonl"),
+            )
+            spent += result.cost_usd
+            try:
+                notes = schemas.parse_notes(result.text)
+                break
+            except schemas.SchemaError as error:
+                if retried:
+                    with open(path[: -len(".json")] + ".rejected", "w", encoding="utf-8") as handle:
+                        handle.write(render.redact_secrets(result.text, config.secrets))
+                    raise
+                # One retry in the same run, with the validation error sent back to the model.
+                retried = True
+                stdin_text = schemas.retry_stdin(stdin_text, render.redact_secrets(result.text, config.secrets), error)
         # The quote check needs the note as written, so redaction comes after it.
         checked_notes, notes_redacted = redact_value(
             [{**note.to_json(), "quote_check": quote_check_of(note, user_entries)} for note in notes], config
