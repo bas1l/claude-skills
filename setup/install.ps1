@@ -153,7 +153,9 @@ foreach ($sub in 'commands', 'hooks') {
     Write-Host "`n[$(if ($sub -eq 'commands') {2} else {3})/7] ~/.claude/$sub"
     $dstDir = Join-Path $claudeDir $sub
     New-Item -ItemType Directory -Force $dstDir | Out-Null
-    Get-ChildItem (Join-Path $setupDir "claude\$sub") -File | ForEach-Object {
+    $srcDir = Join-Path $setupDir "claude\$sub"
+    if (-not (Test-Path $srcDir)) { Write-Host "    none:   $srcDir"; continue }
+    Get-ChildItem $srcDir -File | ForEach-Object {
         Sync-File $_.FullName (Join-Path $dstDir $_.Name)
     }
 }
