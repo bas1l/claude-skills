@@ -139,7 +139,8 @@ def read_span(files: SessionFiles) -> Optional[SessionSpan]:
             if record["type"] not in transcripts.CONVERSATION_RECORD_TYPES:
                 continue
             where = f"{path}:{line_number}"
-            if record.get("sessionId") != files.session_id:
+            # Subagent files may carry another session's id; only the main transcript is held to its own.
+            if path == files.main_path and record.get("sessionId") != files.session_id:
                 raise transcripts.TranscriptFormatError(f"{where}: sessionId differs from the file's session")
             for key in ("timestamp", "cwd"):
                 if key not in record:

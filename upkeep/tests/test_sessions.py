@@ -160,3 +160,30 @@ def test_state_round_trip_and_wrong_version_raises(tmp_path):
 def test_missing_state_file_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         sessions.load_state(str(tmp_path / "absent.json"))
+
+
+def _session_with_subagent(root, subagent_session_id):
+    main = [assistant_text("x", minute=15)]
+    sub = [assistant_text("y", minute=16)]
+    for record in main:
+        record["sessionId"] = SESSION_ID
+    for record in sub:
+        record["sessionId"] = subagent_session_id
+    write_jsonl(root / "F--project" / f"{SESSION_ID}.jsonl", main)
+    write_jsonl(root / "F--project" / SESSION_ID / "subagents" / "agent-a1.jsonl", sub)
+    files, = sessions.discover_sessions(str(root))
+    return files
+
+
+def test_subagent_file_with_a_foreign_session_id_is_accepted(tmp_path):
+    files = _session_with_subagent(tmp_path, "another-session")
+    span = sessions.read_span(files)
+    assert span is not None
+    assert span.last == t.parse_timestamp(stamp(16))
+
+
+def test_main_transcript_with_a_foreign_session_id_still_raises(tmp_path):
+    write_jsonl(tmp_path / "F--project" / f"{SESSION_ID}.jsonl", [{**assistant_text("x", minute=15), "sessionId": "another-session"}])
+    files, = sessions.discover_sessions(str(tmp_path))
+    with pytest.raises(t.TranscriptFormatError, match="sessionId differs"):
+        sessions.read_span(files)

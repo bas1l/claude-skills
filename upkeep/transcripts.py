@@ -76,23 +76,25 @@ USER_REACTION_KINDS = USER_OWN_KINDS | {USER_CHOSE_OPTION}
 # Records that belong to the conversation. Everything else is bookkeeping.
 CONVERSATION_RECORD_TYPES = frozenset({"user", "assistant", "attachment", "system"})
 BOOKKEEPING_RECORD_TYPES = frozenset({
-    "agent-name", "agent-setting", "ai-title", "api-request", "api-request-blob", "api-request-shape",
-    "artifact-autoreact-ledger", "artifact-comment-monitor", "atis-latch", "bridge-session",
-    "continued-in", "cost-state", "custom-title", "file-history-delta", "file-history-snapshot",
+    "agent-name", "agent-setting", "ai-title", "api-request", "api-request-blob", "api-request-route",
+    "api-request-shape", "artifact-autoreact-ledger", "artifact-comment-monitor", "atis-latch", "bridge-session",
+    "continued-in", "cost-state", "custom-title", "data-flow-incomplete", "data-flow-records", "derived-from",
+    "file-history-delta", "file-history-snapshot",
     "fork-context-ref", "frame-link", "last-prompt", "launched", "mode", "permission-mode", "pr-link",
-    "queue-operation", "result", "started", "tools-used",
+    "queue-operation", "repl-mode", "result", "session-owner", "started", "tools-used",
 })
 
 KNOWN_ORIGIN_KINDS = frozenset({"human", "task-notification", "coordinator", "peer", "auto-continuation"})
-KNOWN_DENIAL_KINDS = frozenset({"permission-rule", "user-rejected", "automode-blocked", "interrupted"})
+KNOWN_DENIAL_KINDS = frozenset({"permission-rule", "user-rejected", "automode-blocked", "interrupted", "cancelled"})
 ATTACHMENTS_IGNORED = frozenset({
     "agent_listing_delta", "auto_mode", "bash_output_audience_note", "batching_reminder_sent",
-    "budget_usd", "command_permissions", "compact_file_reference", "credential_org", "date",
-    "date_change", "deferred_tools_delta", "deferred_tools_record", "environment", "instructions",
-    "invoked_skills", "max_turns_reached", "mcp_instructions_delta", "model", "nested_memory",
-    "prompt_snapshot", "read_truncation_notice", "remote_session_change", "session_context",
+    "budget_usd", "command_permissions", "compact_file_reference", "credential_org", "critical_system_reminder",
+    "date", "date_change", "deferred_tools_delta", "dynamic_skill", "deferred_tools_record", "environment", "inlined_image_paths",
+    "instructions", "invoked_skills", "max_turns_reached", "mcp_instructions_delta", "model", "nested_memory",
+    "output_style", "output_style_instructions", "plan_mode_exit", "poll_events", "prompt_snapshot", "read_truncation_notice",
+    "remote_session_change", "repl_mcp_needs_auth", "repl_mcp_servers", "session_context",
     "session_cron_carry", "skill_listing", "skill_mention", "task_reminder", "team_context",
-    "thinking_drop", "total_tokens_reminder", "ultrathink_effort",
+    "thinking_drop", "total_tokens_reminder", "ultrathink_effort", "unknown_command_fallback",
 })
 SYSTEM_SUBTYPES_READ = frozenset({
     "away_summary", "bridge_status", "compact_boundary", "informational", "local_command",
@@ -103,6 +105,8 @@ TOOL_RESULT_INNER_TYPES = frozenset({"text", "image", "tool_reference", "documen
 
 ASK_USER_TOOL = "AskUserQuestion"
 REJECTION_PREFIX = "The user doesn't want to proceed with this tool use."
+# The wording a subagent's tool result carries when the user rejects its call.
+REJECTION_PREFIXES = (REJECTION_PREFIX, "Permission for this tool use was denied.")
 
 _PASTED_OPEN_RE = re.compile(r"<pasted_content\b([^>]*)>")
 _PASTED_ID_RE = re.compile(r'\bid="([^"]*)"')
@@ -345,7 +349,7 @@ class _FileClassifier:
             return USER_INTERRUPT
         if text.startswith(_LOCAL_COMMAND_PREFIXES):
             return LOCAL_COMMAND
-        if record.get("promptSource") == "sdk":
+        if record.get("promptSource") == "sdk" or record.get("turnOrigin") == "sdk":
             return SCRIPTED_PROMPT
         if record.get("isSidechain"):
             return SUBAGENT_PROMPT
@@ -391,7 +395,7 @@ class _FileClassifier:
         text = _text_of_tool_result(block, where)
         fields = {"tool_name": tool_name, "denial_kind": denial_kind}
         if denial_kind == "user-rejected":
-            if not text.startswith(REJECTION_PREFIX):
+            if not text.startswith(REJECTION_PREFIXES):
                 raise TranscriptFormatError(f"{where}: user rejection with an unknown shape")
             return [self._entry(record, USER_REJECTION, f"[rejected the {tool_name} call]", where, **fields)]
         if denial_kind:
@@ -465,6 +469,7 @@ class _FileClassifier:
             "hook_non_blocking_error": self._hook_error,
             "hook_cancelled": self._hook_cancelled,
             "hook_success": self._hook_success,
+            "hook_additional_context": self._hook_additional_context,
             "hook_system_message": self._hook_message,
             "silent_turn_reminder": self._silent_turn_reminder,
             "task_status": self._task_status,
@@ -479,12 +484,15 @@ class _FileClassifier:
 
     def _queued_command(self, record: Mapping[str, Any], attachment: Mapping[str, Any], where: str) -> list[Entry]:
         prompt = _require(attachment, "prompt", where)
+        if not isinstance(prompt, str):
+            # A queued message holding an image comes as a list of content blocks.
+            prompt = _text_of_user_content(prompt, where)
         origin = attachment.get("origin")
         kind = _require(origin, "kind", where) if origin is not None else None
         if kind == "human":
             return self._user_message_entries(record, prompt, USER_QUEUED, where)
         if kind is None:
-            if prompt.startswith(_QUEUED_NOTIFICATION_PREFIXES):
+            if prompt.startswith(_QUEUED_NOTIFICATION_PREFIXES) or attachment.get("commandMode") == "task-notification":
                 return [self._entry(record, SUBAGENT_REPORT, prompt, where)]
             raise TranscriptFormatError(f"{where}: queued command with no origin and an unknown shape")
         if kind not in KNOWN_ORIGIN_KINDS:
@@ -506,6 +514,12 @@ class _FileClassifier:
 
     def _hook_success(self, record: Mapping[str, Any], attachment: Mapping[str, Any], where: str) -> list[Entry]:
         text = str(attachment.get("content", ""))
+        return [self._entry(record, HOOK_OK, text, where, tool_name=str(attachment.get("hookName", "")))]
+
+    def _hook_additional_context(self, record: Mapping[str, Any], attachment: Mapping[str, Any], where: str) -> list[Entry]:
+        """Context a hook added for the model: its output, like ``hook_success`` content."""
+        content = _require(attachment, "content", where)
+        text = "\n".join(str(part) for part in content) if isinstance(content, list) else str(content)
         return [self._entry(record, HOOK_OK, text, where, tool_name=str(attachment.get("hookName", "")))]
 
     def _hook_message(self, record: Mapping[str, Any], attachment: Mapping[str, Any], where: str) -> list[Entry]:

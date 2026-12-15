@@ -90,6 +90,8 @@ _WHY_HEADING_RE = re.compile(r"^#{1,6}\s+Why\s*:?\s*$")
 _KEY_RE = re.compile(r"^([A-Za-z_][\w-]*):(?:\s+(.*))?$")
 _BLOCK_RE = re.compile(r"^[|>][+-]?$")
 _SCRIPT_RE = re.compile(r"[^\s\"']+\.(?:py|ps1|sh|js|mjs|cmd|bat)(?=$|[\s\"'])", re.I)
+# The program a command starts with, when it is an executable file (quoted or not).
+_EXE_RE = re.compile(r"[\"']?([^\"']+?\.exe)(?=$|[\s\"'])", re.I)
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 _DOCSTRING_RE = re.compile(r"^(?:\s|#[^\n]*\n)*[rRuU]{0,2}(\"\"\"|\'\'\')(.*?)\1", re.S)
 _SECRET_CONFIG_KEYS = frozenset({"env", "headers"})
@@ -393,6 +395,10 @@ def _hook_name(hook: Mapping[str, Any], where: str) -> str:
         return scripts.pop()
     message = hook.get("statusMessage")
     if not isinstance(message, str) or not message.strip():
+        # A hook that runs its own program, with no script and no status message, is named after it.
+        program = _EXE_RE.match(hook["command"].strip())
+        if program:
+            return os.path.splitext(os.path.basename(program.group(1).replace("\\", "/")))[0]
         raise InventoryError(f"{where}: an inline hook with no status message to name it")
     return _SLUG_RE.sub("-", message.lower()).strip("-")
 
