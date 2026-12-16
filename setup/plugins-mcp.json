@@ -33,7 +33,7 @@
     {
       "name": "research-tools",
       "source": "github",
-      "repo": "SDAMcIntyre/lit-review-plugin"
+      "repo": "bas1l-agentic-tools/lit-review-plugin"
     }
   ],
   "plugins": [
