@@ -93,7 +93,7 @@
               "{{CLAUDE_DIR}}/skills/hooks/session-start-launcher/session_start_launcher.py"
             ],
             "timeout": 60,
-            "statusMessage": "Co-locating session temp data"
+            "statusMessage": "Session start: Orca worktree junction, then session temp co-location"
           }
         ]
       },
