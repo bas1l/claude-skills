@@ -24,7 +24,7 @@ relative to it.
    `introduction` or `conclusion` read that file and its partner; a teammate started by the
    coordinator reads only its own half and asks the partner by message.
 5. `${CLAUDE_PLUGIN_ROOT}/references/literature-search.md` (each background or gap claim
-   triggers a Consensus search, unprompted).
+   triggers a lit-review search, unprompted).
 6. The project profile named in `start-here.md`.
 
 If the target is an npj journal, also read `${CLAUDE_PLUGIN_ROOT}/references/venue-npj.md`. For a
@@ -38,7 +38,7 @@ Follow `iteration-loop.md`; the section-specific content of each step is:
 |---|---|
 | 1 Fix the basis | Inputs: the kept Results, the kept Discussion and state of the art, any earlier draft. Settle the aim, the gap and the questions so that a kept Results sentence can answer each one (`introduction.md` section 1); settle the venue's convention for results preview and roadmap, or propose it (`introduction.md` section 3). |
 | 2 Propose or draft | Introduction by the CARS moves or the venue's form (`introduction.md` sections 2 and 6), literature only to justify the gap (section 4), tense and person (section 7). Conclusion: the short answer to the aim, key findings without inferential statistics, one implication or specific next step, no new data, arguments or citations (`conclusion.md` sections 1 to 3). Without a Conclusions section, the last paragraph of the Discussion follows `conclusion.md` section 6. |
-| 3 Present | Docx with Notes for the author: each stated question and the conclusion that answers it, any question left unanswered and any conclusion answering no question (`conclusion.md` section 2), citations marked checked or snippet-only, Consensus searches logged. |
+| 3 Present | Docx with Notes for the author: each stated question and the conclusion that answers it, any question left unanswered and any conclusion answering no question (`conclusion.md` section 2), citations marked checked or snippet-only, literature searches logged. |
 | 4 Author feedback | His edits and trims in Word; a trim is a decision (`global.md` section 9.1). |
 | 5 Revise | Tracked changes by "Suggested edits"; mistake checks for the Introduction (`introduction.md` section 5) and the spin checks for the Conclusion (`conclusion.md` section 4); clause-by-clause check that an aim listing N outcomes gets N answers. |
 | 6 Repeat until approval | Until he says the named version is final. |

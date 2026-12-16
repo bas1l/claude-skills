@@ -23,8 +23,8 @@ relative to it.
    `${CLAUDE_PLUGIN_ROOT}/references/sections/state-of-the-art.md` (the pair). With the
    argument `discussion` or `state-of-the-art` read that file and its partner; a teammate started
    by the coordinator reads only its own half and asks the partner by message.
-5. `${CLAUDE_PLUGIN_ROOT}/references/literature-search.md` (Consensus is the default finder;
-   searches run unprompted whenever a claim needs a source).
+5. `${CLAUDE_PLUGIN_ROOT}/references/literature-search.md` (searches go to the lit-review
+   skill, unprompted, whenever a claim needs a source; Consensus only when Basil names it).
 6. The project profile named in `start-here.md`.
 
 If the target is an npj journal, also read `${CLAUDE_PLUGIN_ROOT}/references/venue-npj.md`. For a

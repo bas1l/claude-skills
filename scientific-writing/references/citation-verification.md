@@ -63,8 +63,8 @@ The unit of verification is the reference, not the sentence.
 ## 5. Missing-citation sweep (separate subagent)
 
 - Find claims that need a citation and have none; classify each MUST / SHOULD / OPTIONAL, with a
-  canonical source and a DOI verified via Crossref. Candidate sources come from Consensus
-  (`references/literature-search.md`).
+  canonical source and a DOI verified via Crossref. Candidate sources come from the
+  lit-review skill (`references/literature-search.md`).
 - Typical gaps: Methods statistics (named tests, indices, corrections, bootstrap); data-source
   tables (official table IDs and year); software with versions; price and web sources
   with access dates; literature-wide or novelty claims ("all approaches...", "no study has...")
